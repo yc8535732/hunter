@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>賀眾商號發票系統</title>
+    
+    <!-- 蘋果 iOS 專屬 PWA 優化標籤 -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="賀眾發票">
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap');
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #2D3748;
+            color: #E2E8F0;
+            /* 避免 iOS 點擊閃爍 */
+            -webkit-tap-highlight-color: transparent; 
+        }
+        .invoice-paper {
+            background-color: #ffffff;
+            color: #1a202c;
+        }
+        /* 隱藏數字輸入框的上下箭頭 */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        /* 載入動畫 */
+        .loader {
+            border: 2px solid #4a5568; 
+            border-top: 2px solid #f6e05e; 
+            border-radius: 50%;
+            width: 14px;
+            height: 14px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        /* 下拉選單樣式 */
+        #companyDropdown {
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 50;
+        }
+        #companyDropdown::-webkit-scrollbar {
+            width: 6px;
+        }
+        #companyDropdown::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col pt-safe relative" onclick="closeDropdown()">
+
+    <!-- 頂部導覽列 -->
+    <header class="bg-gray-900 border-b border-gray-800 px-4 py-3 flex justify-between items-center z-10 sticky top-0">
+        <div class="flex items-center space-x-2">
+            <span class="text-lg font-black tracking-widest text-white truncate max-w-[150px]">賀眾商號</span>
+        </div>
+        <div class="flex items-center space-x-3">
+            <span class="bg-emerald-600 text-white text-xs px-3 py-1.5 rounded-full font-bold shadow whitespace-nowrap">
+                <i class="fa-solid fa-coins mr-1"></i>稅金 <span id="headerTotalAmount">0</span>元
+            </span>
+            <button class="text-gray-300 hover:text-white text-xl">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- 主要操作區 -->
+    <main class="flex-1 p-4 max-w-2xl mx-auto w-full space-y-4 pb-10">
+        
+        <!-- 稅率與行數切換區 -->
+        <div class="grid grid-cols-2 gap-3">
+            <div>
+                <label class="block text-xs text-gray-400 mb-1">稅率</label>
+                <select id="taxRateSelect" class="w-full bg-gray-800 border border-gray-700 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-amber-500" onchange="onTaxRateChange()">
+                    <option value="0.05">應稅(5%)</option>
+                    <option value="0">免稅</option>
+                    <option value="0-zero">零稅率</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs text-gray-400 mb-1">第幾行 (品項)</label>
+                <div class="flex bg-gray-800 border border-gray-700 rounded-lg p-1 justify-between" id="rowTabs">
+                    <button onclick="switchRow(0)" class="row-tab flex-1 py-1 rounded text-sm font-bold bg-amber-500 text-gray-900 transition">1</button>
+                    <button onclick="switchRow(1)" class="row-tab flex-1 py-1 rounded text-sm font-bold text-gray-300 hover:text-white transition">2</button>
+                    <button onclick="switchRow(2)" class="row-tab flex-1 py-1 rounded text-sm font-bold text-gray-300 hover:text-white transition">3</button>
+                    <button onclick="switchRow(3)" class="row-tab flex-1 py-1 rounded text-sm font-bold text-gray-300 hover:text-white transition">4</button>
+                    <button onclick="switchRow(4)" class="row-tab flex-1 py-1 rounded text-sm font-bold text-gray-300 hover:text-white transition">5</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 數量與金額輸入區 -->
+        <div class="grid grid-cols-3 gap-2">
+            <div>
+                <label class="block text-xs text-gray-400 mb-1">數量</label>
+                <input type="number" id="itemQty" value="1" min="0" inputmode="numeric" oninput="onBasicInputChange()" class="w-full bg-gray-800 border border-gray-700 rounded-lg p-2 text-white text-center focus:outline-none focus:border-amber-500">
+            </div>
+            <div>
+                <label class="block text-xs text-gray-400 mb-1">收款(含稅價)</label>
+                <input type="number" id="itemIncPrice" value="0" min="0" inputmode="numeric" oninput="onIncPriceChange()" class="w-full bg-gray-800 border border-gray-700 rounded-lg p-2 text-white text-center focus:outline-none focus:border-amber-500">
+            </div>
+            <div>
+                <label class="block text-xs text-gray-400 mb-1">銷售額(未稅)</label>
+                <input type="number" id="itemExPrice" value="0" min="0" inputmode="numeric" oninput="onExPriceChange()" class="w-full bg-gray-800 border border-gray-700 rounded-lg p-2 text-white text-center focus:outline-none focus:border-amber-500">
+            </div>
+        </div>
+
+        <!-- 量詞與品名 -->
+        <div class="grid grid-cols-4 gap-2">
+            <div class="col-span-1">
+                <label class="block text-xs text-gray-400 mb-1">量詞</label>
+                <input type="text" id="itemUnit" placeholder="式/個" oninput="onBasicInputChange()" class="w-full bg-gray-800 border border-gray-700 rounded-lg p-2 text-white text-center focus:outline-none focus:border-amber-500">
+            </div>
+            <div class="col-span-3">
+                <label class="block text-xs text-gray-400 mb-1">產品/品項目錄</label>
+                <div class="relative">
+                    <input type="text" id="itemName" placeholder="請輸入品名..." oninput="onBasicInputChange()" class="w-full bg-gray-800 border border-gray-700 rounded-lg p-2 pr-8 text-white focus:outline-none focus:border-amber-500">
+                    <span class="absolute right-3 top-2.5 text-amber-400"><i class="fa-solid fa-star text-sm"></i></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 買受人統編與公司抬頭 (加入雙向查詢) -->
+        <div class="grid grid-cols-3 gap-2 relative">
+            <div>
+                <label class="block text-xs text-gray-400 mb-1 flex items-center justify-between">
+                    <span>統一編號</span>
+                    <span id="taxIdStatus" class="text-amber-400 hidden"><div class="loader"></div></span>
+                </label>
+                <input type="text" id="buyerTaxId" maxlength="8" inputmode="numeric" placeholder="輸入8碼帶入" oninput="handleTaxIdInput()" class="w-full bg-gray-800 border border-gray-700 rounded-lg p-2 text-white text-center focus:outline-none focus:border-amber-500">
+                <div id="taxIdErrorMsg" class="text-[10px] text-red-400 mt-1 hidden">找不到該統編</div>
+            </div>
+            <div class="col-span-2 relative">
+                <label class="block text-xs text-gray-400 mb-1 flex items-center justify-between">
+                    <span>公司名稱 (抬頭)</span>
+                    <span id="nameStatus" class="text-amber-400 hidden"><div class="loader"></div></span>
+                </label>
+                <input type="text" id="buyerName" placeholder="輸入關鍵字自動搜尋..." oninput="handleNameInput(event)" class="w-full bg-gray-800 border border-gray-700 rounded-lg p-2 text-white focus:outline-none focus:border-amber-500">
+                
+                <!-- 名稱搜尋下拉選單 -->
+                <ul id="companyDropdown" class="hidden absolute top-full left-0 w-full bg-white border border-gray-300 rounded-lg mt-1 shadow-xl text-gray-800 text-sm">
+                    <!-- 選項將透過 JS 動態產生 -->
+                </ul>
+            </div>
+        </div>
+
+        <!-- 功能與操作區 -->
+        <div class="flex justify-between items-center py-2 border-t border-gray-700 mt-4 pt-4">
+            <button onclick="clearAll()" class="bg-red-900/40 text-red-300 hover:bg-red-800 hover:text-white px-4 py-2.5 rounded-lg border border-red-500/30 transition shadow text-sm font-medium active:scale-95">
+                <i class="fa-solid fa-rotate-right mr-1"></i> 清空重填
+            </button>
+            <div class="flex space-x-3">
+                <button onclick="shareInvoice()" class="bg-cyan-600 hover:bg-cyan-500 text-white w-12 h-12 rounded-xl flex items-center justify-center shadow-lg transition active:scale-95">
+                    <i class="fa-solid fa-share-nodes text-lg"></i>
+                </button>
+                <button onclick="toggleZoom()" class="bg-amber-500 hover:bg-amber-400 text-gray-900 w-12 h-12 rounded-xl flex items-center justify-center shadow-lg transition active:scale-95">
+                    <i class="fa-solid fa-expand text-lg"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- 實體發票預覽區 -->
+        <div class="invoice-paper rounded-lg shadow-2xl p-3 text-xs border border-gray-300 overflow-x-auto select-none mt-2" id="invoicePreviewBox">
+            <!-- 發票頭 -->
+            <div class="flex justify-between items-center border-b-2 border-black pb-1 mb-1">
+                <span class="font-bold text-sm">XY</span>
+                <div class="text-center">
+                    <span class="font-bold tracking-widest text-sm">統 一 發 票 (三聯式)</span>
+                    <div class="text-[10px] text-gray-600">中華民國 <span id="currentYear">115</span> 年 <span id="currentMonth">7</span>、<span id="currentMonthEnd">8</span> 月份</div>
+                </div>
+                <div class="text-[9px] border border-black px-1">
+                    字軌：XY00000000
+                </div>
+            </div>
+
+            <!-- 買受人資訊 -->
+            <div class="border-b border-black pb-1 mb-1 space-y-0.5 text-[11px]">
+                <div class="flex justify-between">
+                    <div>買 受 人：<span id="previewBuyerName" class="font-medium"></span></div>
+                    <div>統一編號：<span id="previewBuyerTaxId" class="font-mono font-bold tracking-wider"></span></div>
+                </div>
+                <div class="flex">
+                    <div>地　　址：</div>
+                </div>
+            </div>
+
+            <!-- 品名表格 -->
+            <table class="w-full border-collapse border border-black text-center text-[11px] mb-1">
+                <thead>
+                    <tr class="bg-amber-100 border-b border-black">
+                        <th class="border border-black p-1 w-2/5">品 名</th>
+                        <th class="border border-black p-1 w-1/6">數量</th>
+                        <th class="border border-black p-1 w-1/6">單 價</th>
+                        <th class="border border-black p-1 w-1/5">金 額</th>
+                        <th class="border border-black p-1">備 註</th>
+                    </tr>
+                </thead>
+                <tbody id="previewTableRows">
+                    <!-- 動態填入 5 行 -->
+                </tbody>
+            </table>
+
+            <!-- 總計與稅額區 -->
+            <div class="border border-black mb-1 text-[11px]">
+                <div class="flex border-b border-black">
+                    <div class="w-3/4 text-right pr-2 py-0.5 font-bold border-r border-black">合 計 (銷售額)</div>
+                    <div id="previewSubTotal" class="w-1/4 text-right pr-2 py-0.5 font-mono">0</div>
+                </div>
+                <div class="flex border-b border-black">
+                    <div class="w-3/4 text-right pr-2 py-0.5 font-bold border-r border-black">營 業 稅 (5%)</div>
+                    <div id="previewTaxAmount" class="w-1/4 text-right pr-2 py-0.5 font-mono">0</div>
+                </div>
+                <div class="flex border-b border-black bg-amber-50">
+                    <div class="w-3/4 text-right pr-2 py-1 font-bold border-r border-black">總 計</div>
+                    <div id="previewGrandTotal" class="w-1/4 text-right pr-2 py-1 font-mono font-bold">0</div>
+                </div>
+                <div class="flex items-center text-[10px] p-1">
+                    <span class="whitespace-nowrap mr-1">總計新台幣(中文大寫)：</span>
+                    <span id="previewChineseAmount" class="font-bold underline text-blue-900 tracking-wider">零元整</span>
+                </div>
+            </div>
+
+            <!-- 課稅別與發票章 -->
+            <div class="grid grid-cols-2 gap-1 items-center border border-black p-1 text-[10px]">
+                <div class="flex items-center space-x-2 border-r border-black pr-1">
+                    <span>課 稅 別：</span>
+                    <span class="flex items-center space-x-1"><span>應稅</span> <span id="checkTaxable" class="border border-black px-1 font-bold">✓</span></span>
+                    <span class="flex items-center space-x-1"><span>零稅率</span> <span id="checkZero" class="border border-black px-1 text-transparent">✓</span></span>
+                    <span class="flex items-center space-x-1"><span>免稅</span> <span id="checkTaxFree" class="border border-black px-1 text-transparent">✓</span></span>
+                </div>
+                <div class="text-center relative py-2">
+                    <div class="text-[9px] text-gray-500">營業人蓋用統一發票專用章</div>
+                    <div class="font-bold text-amber-700 text-sm tracking-widest mt-0.5">賀眾商號發票章</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 中文大寫底部提示 -->
+        <div class="text-center text-xs text-gray-400 py-2 pb-6">
+            中文大寫總計：<span id="footerChineseAmount" class="text-amber-400 font-bold">零</span>
+        </div>
+
+    </main>
+
+    <!-- 邏輯腳本 -->
+    <script>
+        // 資料狀態
+        let currentActiveRow = 0;
+        let rowsData = [
+            { qty: 1, incPrice: 0, exPrice: 0, unit: '式', name: '此欄位填品項' },
+            { qty: 0, incPrice: 0, exPrice: 0, unit: '', name: '' },
+            { qty: 0, incPrice: 0, exPrice: 0, unit: '', name: '' },
+            { qty: 0, incPrice: 0, exPrice: 0, unit: '', name: '' },
+            { qty: 0, incPrice: 0, exPrice: 0, unit: '', name: '' }
+        ];
+        let buyerInfo = {
+            name: '',
+            taxId: ''
+        };
+
+        window.onload = function() {
+            const now = new Date();
+            const year = now.getFullYear() - 1911;
+            document.getElementById('currentYear').innerText = year > 0 ? year : 115;
+            const month = now.getMonth() + 1;
+            const startMonth = Math.floor((month - 1) / 2) * 2 + 1;
+            document.getElementById('currentMonth').innerText = startMonth;
+            document.getElementById('currentMonthEnd').innerText = startMonth + 1;
+
+            updateFormFromCurrentRow();
+            updateInvoicePreview();
+        };
+
+        function switchRow(index) {
+            currentActiveRow = index;
+            const buttons = document.querySelectorAll('.row-tab');
+            buttons.forEach((btn, idx) => {
+                if(idx === index) {
+                    btn.className = "row-tab flex-1 py-1 rounded text-sm font-bold bg-amber-500 text-gray-900 transition";
+                } else {
+                    btn.className = "row-tab flex-1 py-1 rounded text-sm font-bold text-gray-300 hover:text-white transition";
+                }
+            });
+            updateFormFromCurrentRow();
+        }
+
+        // 切換行時，將資料寫入輸入框
+        function updateFormFromCurrentRow() {
+            const row = rowsData[currentActiveRow];
+            document.getElementById('itemQty').value = row.qty || '';
+            document.getElementById('itemIncPrice').value = row.incPrice ? Math.round(row.incPrice) : '';
+            document.getElementById('itemExPrice').value = row.exPrice ? Math.round(row.exPrice) : '';
+            document.getElementById('itemUnit').value = row.unit || '';
+            document.getElementById('itemName').value = row.name || '';
+        }
+
+        // 1. 純粹把「輸入框」的數字存進「資料庫」，不做任何價格換算
+        function syncDOMToData() {
+            const qty = parseFloat(document.getElementById('itemQty').value) || 0;
+            const exPrice = parseFloat(document.getElementById('itemExPrice').value) || 0;
+            const incPrice = parseFloat(document.getElementById('itemIncPrice').value) || 0;
+            const unit = document.getElementById('itemUnit').value;
+            const name = document.getElementById('itemName').value;
+
+            rowsData[currentActiveRow].qty = qty;
+            rowsData[currentActiveRow].exPrice = exPrice;
+            rowsData[currentActiveRow].incPrice = incPrice; // 100% 信任輸入框的數字
+            rowsData[currentActiveRow].unit = unit;
+            rowsData[currentActiveRow].name = name;
+
+            updateInvoicePreview();
+        }
+
+        // 2. 當變更「數量」、「品名」、「量詞」時 (只存資料，不動單價)
+        function onBasicInputChange() {
+            syncDOMToData();
+        }
+
+        // 3. 當變更「含稅價」時 (推算未稅價，寫入DOM，再存資料)
+        function onIncPriceChange() {
+            const incInput = document.getElementById('itemIncPrice').value;
+            let incPrice = parseFloat(incInput) || 0;
+            const rateType = document.getElementById('taxRateSelect').value;
+            
+            let exPrice = incPrice;
+            if (rateType === '0.05') {
+                exPrice = incPrice / 1.05;
+            }
+            document.getElementById('itemExPrice').value = Math.round(exPrice);
+            syncDOMToData();
+        }
+
+        // 4. 當變更「未稅價」時 (推算含稅價，寫入DOM，再存資料)
+        function onExPriceChange() {
+            const exInput = document.getElementById('itemExPrice').value;
+            let exPrice = parseFloat(exInput) || 0;
+            const rateType = document.getElementById('taxRateSelect').value;
+            
+            let incPrice = exPrice;
+            if (rateType === '0.05') {
+                incPrice = exPrice * 1.05;
+            }
+            document.getElementById('itemIncPrice').value = Math.round(incPrice);
+            syncDOMToData();
+        }
+
+        // 5. 變更全域稅率時
+        function onTaxRateChange() {
+            const rateType = document.getElementById('taxRateSelect').value;
+            rowsData.forEach(row => {
+                if (rateType === '0.05') {
+                    row.exPrice = Math.round(row.incPrice / 1.05);
+                } else {
+                    row.exPrice = row.incPrice;
+                }
+            });
+            updateFormFromCurrentRow();
+            updateInvoicePreview();
+        }
+
+        // ==========================================
+        // 雙向自動查詢 (財政部公開 API)
+        // ==========================================
+        let taxIdTimeout;
+        let nameTimeout;
+        const dropdown = document.getElementById('companyDropdown');
+        
+        // 點擊空白處關閉選單
+        function closeDropdown() {
+            dropdown.classList.add('hidden');
+        }
+
+        // 1. 輸入統編 ➔ 自動帶入名稱
+        function handleTaxIdInput() {
+            const taxId = document.getElementById('buyerTaxId').value;
+            updateBuyerInfo();
+
+            if (taxId.length === 8 && /^\d+$/.test(taxId)) {
+                clearTimeout(taxIdTimeout);
+                document.getElementById('taxIdStatus').classList.remove('hidden');
+                document.getElementById('taxIdErrorMsg').classList.add('hidden');
+                
+                taxIdTimeout = setTimeout(() => {
+                    fetchCompanyByTaxId(taxId);
+                }, 500); 
+            } else {
+                document.getElementById('taxIdStatus').classList.add('hidden');
+                document.getElementById('taxIdErrorMsg').classList.add('hidden');
+            }
+        }
+
+        async function fetchCompanyByTaxId(taxId) {
+            try {
+                // 使用政府開放資料 API (這裡使用開源的 proxy 確保 CORS 可用)
+                const apiUrl = `https://company.g0v.ronny.tw/api/show/${taxId}`;
+                const response = await fetch(apiUrl);
+                const data = await response.json();
+
+                document.getElementById('taxIdStatus').classList.add('hidden');
+
+                if (data && data.data && data.data['公司名稱']) {
+                    document.getElementById('buyerName').value = data.data['公司名稱'];
+                    document.getElementById('taxIdErrorMsg').classList.add('hidden');
+                    updateBuyerInfo();
+                } else if (data && data.data && data.data['商業名稱']) {
+                    document.getElementById('buyerName').value = data.data['商業名稱'];
+                    document.getElementById('taxIdErrorMsg').classList.add('hidden');
+                    updateBuyerInfo();
+                } else {
+                    document.getElementById('taxIdErrorMsg').innerText = "查無此統編，請手動輸入抬頭";
+                    document.getElementById('taxIdErrorMsg').classList.remove('hidden');
+                }
+            } catch (error) {
+                console.error("API 連線失敗", error);
+                document.getElementById('taxIdStatus').classList.add('hidden');
+                document.getElementById('taxIdErrorMsg').innerText = "連線失敗，可能受限於瀏覽器安全政策";
+                document.getElementById('taxIdErrorMsg').classList.remove('hidden');
+            }
+        }
+
+        // 2. 輸入名稱 ➔ 彈出選單帶入統編
+        function handleNameInput(event) {
+            // 防止點擊輸入框時觸發 body onclick 關閉選單
+            event.stopPropagation();
+            
+            const keyword = document.getElementById('buyerName').value.trim();
+            updateBuyerInfo();
+
+            if (keyword.length >= 2) {
+                clearTimeout(nameTimeout);
+                document.getElementById('nameStatus').classList.remove('hidden');
+                dropdown.classList.add('hidden'); // 搜尋前先隱藏
+                
+                nameTimeout = setTimeout(() => {
+                    fetchCompanyByName(keyword);
+                }, 800); // 避免打字太快，延遲 0.8 秒
+            } else {
+                document.getElementById('nameStatus').classList.add('hidden');
+                dropdown.classList.add('hidden');
+            }
+        }
+
+        async function fetchCompanyByName(keyword) {
+            try {
+                // 使用 ronnywang 提供的模糊搜尋 API
+                const apiUrl = `https://company.g0v.ronny.tw/api/search?q=${encodeURIComponent(keyword)}`;
+                const response = await fetch(apiUrl);
+                const data = await response.json();
+
+                document.getElementById('nameStatus').classList.add('hidden');
+
+                if (data && data.data && data.data.length > 0) {
+                    // 清空舊選項
+                    dropdown.innerHTML = '';
+                    
+                    // 最多顯示 10 筆，避免清單過長
+                    const limit = Math.min(data.data.length, 10);
+                    for (let i = 0; i < limit; i++) {
+                        const comp = data.data[i];
+                        // API 結構有時是 '公司名稱' 有時是 '商業名稱'
+                        const compName = comp['公司名稱'] || comp['商業名稱'] || '未知名稱';
+                        const taxId = comp['統一編號'] || '無統編';
+                        
+                        // 只顯示有統編的合法公司
+                        if (taxId !== '無統編') {
+                            const li = document.createElement('li');
+                            li.className = 'px-4 py-3 border-b border-gray-100 hover:bg-amber-50 cursor-pointer flex justify-between items-center transition';
+                            li.innerHTML = `<span class="font-bold text-gray-800">${compName}</span> <span class="text-xs text-gray-500 font-mono bg-gray-100 px-2 py-1 rounded">${taxId}</span>`;
+                            
+                            // 點擊選單項目：填入資料並關閉選單
+                            li.onclick = (e) => {
+                                e.stopPropagation(); // 阻止事件冒泡
+                                document.getElementById('buyerName').value = compName;
+                                document.getElementById('buyerTaxId').value = taxId;
+                                dropdown.classList.add('hidden');
+                                updateBuyerInfo();
+                            };
+                            dropdown.appendChild(li);
+                        }
+                    }
+                    
+                    if (dropdown.children.length > 0) {
+                        dropdown.classList.remove('hidden');
+                    }
+                }
+            } catch (error) {
+                console.error("API 連線失敗", error);
+                document.getElementById('nameStatus').classList.add('hidden');
+            }
+        }
+
+        function updateBuyerInfo() {
+            buyerInfo.name = document.getElementById('buyerName').value;
+            buyerInfo.taxId = document.getElementById('buyerTaxId').value;
+            updateInvoicePreview();
+        }
+
+        function clearAll() {
+            rowsData = [
+                { qty: 1, incPrice: 0, exPrice: 0, unit: '式', name: '此欄位填品項' },
+                { qty: 0, incPrice: 0, exPrice: 0, unit: '', name: '' },
+                { qty: 0, incPrice: 0, exPrice: 0, unit: '', name: '' },
+                { qty: 0, incPrice: 0, exPrice: 0, unit: '', name: '' },
+                { qty: 0, incPrice: 0, exPrice: 0, unit: '', name: '' }
+            ];
+            document.getElementById('buyerName').value = '';
+            document.getElementById('buyerTaxId').value = '';
+            document.getElementById('taxIdStatus').classList.add('hidden');
+            document.getElementById('taxIdErrorMsg').classList.add('hidden');
+            document.getElementById('nameStatus').classList.add('hidden');
+            dropdown.classList.add('hidden');
+            buyerInfo = { name: '', taxId: '' };
+            currentActiveRow = 0;
+            switchRow(0); 
+            updateInvoicePreview();
+        }
+
+        function numberToChinese(num) {
+            if (isNaN(num) || num <= 0) return "零元整";
+            const chineseDigits = ["零", "壹", "貳", "參", "肆", "伍", "陸", "柒", "捌", "玖"];
+            const chineseUnits = ["", "拾", "佰", "仟"];
+            const chineseSections = ["", "萬", "億"];
+
+            let intNum = Math.floor(num);
+            if (intNum === 0) return "零元整";
+
+            let res = "";
+            let sectionIndex = 0;
+            let zeroFlag = false;
+
+            while (intNum > 0) {
+                let section = intNum % 10000;
+                let sectionStr = "";
+
+                for (let i = 0; i < 4 && section > 0; i++) {
+                    let digit = section % 10;
+                    if (digit === 0) {
+                        if (!zeroFlag && i > 0) {
+                            zeroFlag = true;
+                            sectionStr = chineseDigits[0] + sectionStr;
+                        }
+                    } else {
+                        zeroFlag = false;
+                        sectionStr = chineseDigits[digit] + chineseUnits[i] + sectionStr;
+                    }
+                    section = Math.floor(section / 10);
+                }
+
+                if (sectionStr !== "") {
+                    res = sectionStr + chineseSections[sectionIndex] + res;
+                }
+                sectionIndex++;
+                intNum = Math.floor(intNum / 10000);
+            }
+
+            return res + "元整";
+        }
+
+        // 發票繪製 (採用含稅逆算法)
+        function updateInvoicePreview() {
+            document.getElementById('previewBuyerName').innerText = buyerInfo.name || "（請輸入公司抬頭）";
+            document.getElementById('previewBuyerTaxId').innerText = buyerInfo.taxId || "00000000";
+
+            const rateType = document.getElementById('taxRateSelect').value;
+            const isTaxable = rateType === '0.05';
+
+            let renderData = rowsData.map((row, idx) => {
+                let incAmount = row.qty * row.incPrice;
+                let unroundedExAmount = isTaxable ? incAmount / 1.05 : incAmount;
+                let roundedExAmount = Math.round(unroundedExAmount);
+                return {
+                    ...row,
+                    idx,
+                    incAmount,
+                    unroundedExAmount,
+                    roundedExAmount,
+                    fraction: unroundedExAmount - roundedExAmount 
+                };
+            });
+
+            let totalInc = renderData.reduce((sum, row) => sum + row.incAmount, 0);
+            totalInc = Math.round(totalInc);
+
+            let targetTotalEx = isTaxable ? Math.round(totalInc / 1.05) : totalInc;
+            let currentTotalEx = renderData.reduce((sum, row) => sum + row.roundedExAmount, 0);
+            
+            let diff = targetTotalEx - currentTotalEx;
+            let activeRows = renderData.filter(r => r.qty > 0 && r.incAmount > 0);
+
+            if (diff !== 0 && activeRows.length > 0) {
+                if (diff > 0) {
+                    activeRows.sort((a, b) => b.fraction - a.fraction); 
+                } else {
+                    activeRows.sort((a, b) => a.fraction - b.fraction); 
+                }
+                for (let i = 0; i < Math.abs(diff); i++) {
+                    activeRows[i % activeRows.length].roundedExAmount += (diff > 0 ? 1 : -1);
+                }
+                activeRows.forEach(ar => {
+                    renderData[ar.idx].roundedExAmount = ar.roundedExAmount;
+                });
+            }
+
+            let tbodyHtml = '';
+            
+            renderData.forEach((row, idx) => {
+                const displayQty = row.qty > 0 ? row.qty : '';
+                let displayExPrice = '';
+                let displayAmount = '';
+                
+                if (row.qty > 0 && (row.incPrice > 0 || row.exPrice > 0)) {
+                    let unitEx = row.unroundedExAmount / row.qty;
+                    displayExPrice = Math.round(unitEx).toLocaleString(); 
+                    displayAmount = row.roundedExAmount.toLocaleString();
+                }
+
+                tbodyHtml += `
+                    <tr class="border-b border-black">
+                        <td class="border border-black p-1 text-left pl-2 truncate max-w-[120px]">${row.name || (idx === 0 ? '此欄位填品項' : '')}</td>
+                        <td class="border border-black p-1">${displayQty}${displayQty && row.unit ? ' ' + row.unit : ''}</td>
+                        <td class="border border-black p-1 text-right pr-2">${displayExPrice}</td>
+                        <td class="border border-black p-1 text-right pr-2">${displayAmount}</td>
+                        <td class="border border-black p-1"></td>
+                    </tr>
+                `;
+            });
+            document.getElementById('previewTableRows').innerHTML = tbodyHtml;
+
+            const taxAmount = isTaxable ? totalInc - targetTotalEx : 0;
+            const grandTotal = totalInc; 
+
+            document.getElementById('previewSubTotal').innerText = targetTotalEx.toLocaleString();
+            document.getElementById('previewTaxAmount').innerText = taxAmount.toLocaleString();
+            document.getElementById('previewGrandTotal').innerText = grandTotal.toLocaleString();
+
+            const chineseStr = numberToChinese(grandTotal);
+            document.getElementById('previewChineseAmount').innerText = chineseStr;
+            document.getElementById('footerChineseAmount').innerText = chineseStr;
+            
+            document.getElementById('headerTotalAmount').innerText = taxAmount.toLocaleString();
+
+            document.getElementById('checkTaxable').className = "border border-black px-1 text-transparent";
+            document.getElementById('checkTaxable').innerText = "✓";
+            document.getElementById('checkZero').className = "border border-black px-1 text-transparent";
+            document.getElementById('checkZero').innerText = "✓";
+            document.getElementById('checkTaxFree').className = "border border-black px-1 text-transparent";
+            document.getElementById('checkTaxFree').innerText = "✓";
+
+            if (rateType === '0.05') {
+                document.getElementById('checkTaxable').className = "border border-black px-1 font-bold";
+            } else if (rateType === '0-zero') {
+                document.getElementById('checkZero').className = "border border-black px-1 font-bold";
+            } else {
+                document.getElementById('checkTaxFree').className = "border border-black px-1 font-bold";
+            }
+        }
+
+        function shareInvoice() {
+            if (navigator.share) {
+                navigator.share({
+                    title: '賀眾商號發票',
+                    text: '請查看開立的發票細節。'
+                }).catch(console.error);
+            } else {
+                alert("發票資料已準備就緒，可進行截圖分享！");
+            }
+        }
+
+        // ==========================================
+        // 放大預覽控制 (加入關閉按鈕)
+        // ==========================================
+        let isZoomed = false;
+        function toggleZoom() {
+            const box = document.getElementById('invoicePreviewBox');
+            let closeBtn = document.getElementById('closeZoomBtn');
+            isZoomed = !isZoomed;
+
+            if(isZoomed) {
+                // 將預覽區塊設定為全螢幕覆蓋
+                box.classList.add('fixed', 'inset-0', 'sm:inset-4', 'z-50', 'bg-white', 'overflow-y-auto', 'p-4', 'pt-16');
+                
+                // 動態產生關閉按鈕，浮動在畫面上方
+                if (!closeBtn) {
+                    closeBtn = document.createElement('button');
+                    closeBtn.id = 'closeZoomBtn';
+                    closeBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+                    closeBtn.className = 'fixed top-4 right-4 bg-gray-800 hover:bg-gray-700 text-white w-10 h-10 rounded-full flex items-center justify-center shadow-2xl text-xl z-[60] active:scale-95 transition cursor-pointer';
+                    closeBtn.onclick = toggleZoom;
+                    document.body.appendChild(closeBtn);
+                }
+                closeBtn.style.display = 'flex';
+            } else {
+                // 還原預覽區塊
+                box.classList.remove('fixed', 'inset-0', 'sm:inset-4', 'z-50', 'bg-white', 'overflow-y-auto', 'p-4', 'pt-16');
+                if (closeBtn) {
+                    closeBtn.style.display = 'none';
+                }
+            }
+        }
+    </script>
+</body>
+</html>
