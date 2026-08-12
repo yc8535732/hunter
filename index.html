@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>發票系統</title>
+    <title>賀眾商號發票系統</title>
     
     <!-- 蘋果 iOS 專屬 PWA 優化標籤 -->
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -134,7 +134,7 @@
             </div>
         </div>
 
-        <!-- 買受人統編與公司抬頭 (加入雙向查詢) -->
+        <!-- 買受人統編與公司抬頭 -->
         <div class="grid grid-cols-3 gap-2 relative">
             <div>
                 <label class="block text-xs text-gray-400 mb-1 flex items-center justify-between">
@@ -194,7 +194,7 @@
                     <div>統一編號：<span id="previewBuyerTaxId" class="font-mono font-bold tracking-wider"></span></div>
                 </div>
                 <div class="flex">
-                    <div>地　　址：</div>
+                    <div>地  址：</div>
                 </div>
             </div>
 
@@ -258,7 +258,6 @@
 
     <!-- 邏輯腳本 -->
     <script>
-        // 資料狀態
         let currentActiveRow = 0;
         let rowsData = [
             { qty: 1, incPrice: 0, exPrice: 0, unit: '式', name: '此欄位填品項' },
@@ -298,7 +297,6 @@
             updateFormFromCurrentRow();
         }
 
-        // 切換行時，將資料寫入輸入框
         function updateFormFromCurrentRow() {
             const row = rowsData[currentActiveRow];
             document.getElementById('itemQty').value = row.qty || '';
@@ -308,7 +306,6 @@
             document.getElementById('itemName').value = row.name || '';
         }
 
-        // 1. 純粹把「輸入框」的數字存進「資料庫」，不做任何價格換算
         function syncDOMToData() {
             const qty = parseFloat(document.getElementById('itemQty').value) || 0;
             const exPrice = parseFloat(document.getElementById('itemExPrice').value) || 0;
@@ -318,19 +315,17 @@
 
             rowsData[currentActiveRow].qty = qty;
             rowsData[currentActiveRow].exPrice = exPrice;
-            rowsData[currentActiveRow].incPrice = incPrice; // 100% 信任輸入框的數字
+            rowsData[currentActiveRow].incPrice = incPrice; 
             rowsData[currentActiveRow].unit = unit;
             rowsData[currentActiveRow].name = name;
 
             updateInvoicePreview();
         }
 
-        // 2. 當變更「數量」、「品名」、「量詞」時 (只存資料，不動單價)
         function onBasicInputChange() {
             syncDOMToData();
         }
 
-        // 3. 當變更「含稅價」時 (推算未稅價，寫入DOM，再存資料)
         function onIncPriceChange() {
             const incInput = document.getElementById('itemIncPrice').value;
             let incPrice = parseFloat(incInput) || 0;
@@ -344,7 +339,6 @@
             syncDOMToData();
         }
 
-        // 4. 當變更「未稅價」時 (推算含稅價，寫入DOM，再存資料)
         function onExPriceChange() {
             const exInput = document.getElementById('itemExPrice').value;
             let exPrice = parseFloat(exInput) || 0;
@@ -358,7 +352,6 @@
             syncDOMToData();
         }
 
-        // 5. 變更全域稅率時
         function onTaxRateChange() {
             const rateType = document.getElementById('taxRateSelect').value;
             rowsData.forEach(row => {
@@ -379,12 +372,10 @@
         let nameTimeout;
         const dropdown = document.getElementById('companyDropdown');
         
-        // 點擊空白處關閉選單
         function closeDropdown() {
             dropdown.classList.add('hidden');
         }
 
-        // 1. 輸入統編 ➔ 自動帶入名稱
         function handleTaxIdInput() {
             const taxId = document.getElementById('buyerTaxId').value;
             updateBuyerInfo();
@@ -405,7 +396,6 @@
 
         async function fetchCompanyByTaxId(taxId) {
             try {
-                // 使用政府開放資料 API (這裡使用開源的 proxy 確保 CORS 可用)
                 const apiUrl = `https://company.g0v.ronny.tw/api/show/${taxId}`;
                 const response = await fetch(apiUrl);
                 const data = await response.json();
@@ -432,22 +422,19 @@
             }
         }
 
-        // 2. 輸入名稱 ➔ 彈出選單帶入統編
         function handleNameInput(event) {
-            // 防止點擊輸入框時觸發 body onclick 關閉選單
-            event.stopPropagation();
-            
+            event.stopPropagation(); 
             const keyword = document.getElementById('buyerName').value.trim();
             updateBuyerInfo();
 
             if (keyword.length >= 2) {
                 clearTimeout(nameTimeout);
                 document.getElementById('nameStatus').classList.remove('hidden');
-                dropdown.classList.add('hidden'); // 搜尋前先隱藏
+                dropdown.classList.add('hidden'); 
                 
                 nameTimeout = setTimeout(() => {
                     fetchCompanyByName(keyword);
-                }, 800); // 避免打字太快，延遲 0.8 秒
+                }, 800); 
             } else {
                 document.getElementById('nameStatus').classList.add('hidden');
                 dropdown.classList.add('hidden');
@@ -456,7 +443,6 @@
 
         async function fetchCompanyByName(keyword) {
             try {
-                // 使用 ronnywang 提供的模糊搜尋 API
                 const apiUrl = `https://company.g0v.ronny.tw/api/search?q=${encodeURIComponent(keyword)}`;
                 const response = await fetch(apiUrl);
                 const data = await response.json();
@@ -464,26 +450,21 @@
                 document.getElementById('nameStatus').classList.add('hidden');
 
                 if (data && data.data && data.data.length > 0) {
-                    // 清空舊選項
                     dropdown.innerHTML = '';
-                    
-                    // 最多顯示 10 筆，避免清單過長
                     const limit = Math.min(data.data.length, 10);
+                    
                     for (let i = 0; i < limit; i++) {
                         const comp = data.data[i];
-                        // API 結構有時是 '公司名稱' 有時是 '商業名稱'
                         const compName = comp['公司名稱'] || comp['商業名稱'] || '未知名稱';
                         const taxId = comp['統一編號'] || '無統編';
                         
-                        // 只顯示有統編的合法公司
                         if (taxId !== '無統編') {
                             const li = document.createElement('li');
                             li.className = 'px-4 py-3 border-b border-gray-100 hover:bg-amber-50 cursor-pointer flex justify-between items-center transition';
                             li.innerHTML = `<span class="font-bold text-gray-800">${compName}</span> <span class="text-xs text-gray-500 font-mono bg-gray-100 px-2 py-1 rounded">${taxId}</span>`;
                             
-                            // 點擊選單項目：填入資料並關閉選單
                             li.onclick = (e) => {
-                                e.stopPropagation(); // 阻止事件冒泡
+                                e.stopPropagation(); 
                                 document.getElementById('buyerName').value = compName;
                                 document.getElementById('buyerTaxId').value = taxId;
                                 dropdown.classList.add('hidden');
@@ -570,7 +551,9 @@
             return res + "元整";
         }
 
-        // 發票繪製 (採用含稅逆算法)
+        // ==========================================
+        // 核心更新：尾差調整集中最後一筆
+        // ==========================================
         function updateInvoicePreview() {
             document.getElementById('previewBuyerName').innerText = buyerInfo.name || "（請輸入公司抬頭）";
             document.getElementById('previewBuyerTaxId').innerText = buyerInfo.taxId || "00000000";
@@ -578,68 +561,72 @@
             const rateType = document.getElementById('taxRateSelect').value;
             const isTaxable = rateType === '0.05';
 
-            let renderData = rowsData.map((row, idx) => {
-                let incAmount = row.qty * row.incPrice;
-                let unroundedExAmount = isTaxable ? incAmount / 1.05 : incAmount;
-                let roundedExAmount = Math.round(unroundedExAmount);
-                return {
-                    ...row,
-                    idx,
-                    incAmount,
-                    unroundedExAmount,
-                    roundedExAmount,
-                    fraction: unroundedExAmount - roundedExAmount 
-                };
-            });
+            // 1. 取得所有有效填寫的行 (同時保留原始索引)
+            let activeRows = rowsData.map((row, idx) => ({...row, originalIdx: idx})).filter(r => r.qty > 0 && (r.incPrice > 0 || r.exPrice > 0));
 
-            let totalInc = renderData.reduce((sum, row) => sum + row.incAmount, 0);
+            // 計算精確的含稅總計與推算的未稅總計
+            let totalInc = activeRows.reduce((sum, row) => sum + (row.qty * row.incPrice), 0);
             totalInc = Math.round(totalInc);
-
             let targetTotalEx = isTaxable ? Math.round(totalInc / 1.05) : totalInc;
-            let currentTotalEx = renderData.reduce((sum, row) => sum + row.roundedExAmount, 0);
-            
-            let diff = targetTotalEx - currentTotalEx;
-            let activeRows = renderData.filter(r => r.qty > 0 && r.incAmount > 0);
 
-            if (diff !== 0 && activeRows.length > 0) {
-                if (diff > 0) {
-                    activeRows.sort((a, b) => b.fraction - a.fraction); 
-                } else {
-                    activeRows.sort((a, b) => a.fraction - b.fraction); 
+            // 建立空的渲染資料集
+            let renderData = rowsData.map(row => ({
+                name: row.name,
+                qty: row.qty,
+                unit: row.unit,
+                displayExPrice: '',
+                displayAmount: ''
+            }));
+
+            // 2. 開始計算各行並把尾差壓在最後一筆
+            if (activeRows.length > 0) {
+                let accumulatedEx = 0;
+
+                for (let i = 0; i < activeRows.length; i++) {
+                    let r = activeRows[i];
+                    let origIdx = r.originalIdx;
+                    
+                    if (i < activeRows.length - 1) {
+                        // 前面的行數：嚴格遵守 (未稅單價 * 數量)
+                        let exPrice = r.exPrice; 
+                        let amount = r.qty * exPrice;
+                        accumulatedEx += amount;
+                        
+                        renderData[origIdx].displayExPrice = exPrice;
+                        renderData[origIdx].displayAmount = amount;
+                    } else {
+                        // 最後一行：目標總額扣掉前面所有金額 (吸收誤差)
+                        let remainingEx = targetTotalEx - accumulatedEx;
+                        
+                        // 用吸收誤差後的金額反推單價
+                        let exPrice = Math.round(remainingEx / r.qty); 
+
+                        renderData[origIdx].displayExPrice = exPrice;
+                        renderData[origIdx].displayAmount = remainingEx;
+                    }
                 }
-                for (let i = 0; i < Math.abs(diff); i++) {
-                    activeRows[i % activeRows.length].roundedExAmount += (diff > 0 ? 1 : -1);
-                }
-                activeRows.forEach(ar => {
-                    renderData[ar.idx].roundedExAmount = ar.roundedExAmount;
-                });
             }
 
+            // 3. 渲染 HTML 表格
             let tbodyHtml = '';
-            
             renderData.forEach((row, idx) => {
                 const displayQty = row.qty > 0 ? row.qty : '';
-                let displayExPrice = '';
-                let displayAmount = '';
-                
-                if (row.qty > 0 && (row.incPrice > 0 || row.exPrice > 0)) {
-                    let unitEx = row.unroundedExAmount / row.qty;
-                    displayExPrice = Math.round(unitEx).toLocaleString(); 
-                    displayAmount = row.roundedExAmount.toLocaleString();
-                }
+                const displayEx = row.displayExPrice !== '' ? row.displayExPrice.toLocaleString() : '';
+                const displayAmt = row.displayAmount !== '' ? row.displayAmount.toLocaleString() : '';
 
                 tbodyHtml += `
                     <tr class="border-b border-black">
                         <td class="border border-black p-1 text-left pl-2 truncate max-w-[120px]">${row.name || (idx === 0 ? '此欄位填品項' : '')}</td>
                         <td class="border border-black p-1">${displayQty}${displayQty && row.unit ? ' ' + row.unit : ''}</td>
-                        <td class="border border-black p-1 text-right pr-2">${displayExPrice}</td>
-                        <td class="border border-black p-1 text-right pr-2">${displayAmount}</td>
+                        <td class="border border-black p-1 text-right pr-2">${displayEx}</td>
+                        <td class="border border-black p-1 text-right pr-2">${displayAmt}</td>
                         <td class="border border-black p-1"></td>
                     </tr>
                 `;
             });
             document.getElementById('previewTableRows').innerHTML = tbodyHtml;
 
+            // 4. 計算稅金與總計顯示
             const taxAmount = isTaxable ? totalInc - targetTotalEx : 0;
             const grandTotal = totalInc; 
 
@@ -680,9 +667,6 @@
             }
         }
 
-        // ==========================================
-        // 放大預覽控制 (加入關閉按鈕)
-        // ==========================================
         let isZoomed = false;
         function toggleZoom() {
             const box = document.getElementById('invoicePreviewBox');
@@ -690,10 +674,8 @@
             isZoomed = !isZoomed;
 
             if(isZoomed) {
-                // 將預覽區塊設定為全螢幕覆蓋
                 box.classList.add('fixed', 'inset-0', 'sm:inset-4', 'z-50', 'bg-white', 'overflow-y-auto', 'p-4', 'pt-16');
                 
-                // 動態產生關閉按鈕，浮動在畫面上方
                 if (!closeBtn) {
                     closeBtn = document.createElement('button');
                     closeBtn.id = 'closeZoomBtn';
@@ -704,7 +686,6 @@
                 }
                 closeBtn.style.display = 'flex';
             } else {
-                // 還原預覽區塊
                 box.classList.remove('fixed', 'inset-0', 'sm:inset-4', 'z-50', 'bg-white', 'overflow-y-auto', 'p-4', 'pt-16');
                 if (closeBtn) {
                     closeBtn.style.display = 'none';
@@ -714,3 +695,4 @@
     </script>
 </body>
 </html>
+```eof
