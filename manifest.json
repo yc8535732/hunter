@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "賀眾商號發票系統",
+  "short_name": "賀眾發票",
+  "description": "賀眾商號發票開立與管理系統,支援統編查詢。",
+  "lang": "zh-Hant",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#2D3748",
+  "theme_color": "#2D3748",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
