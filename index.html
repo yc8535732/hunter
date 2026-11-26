@@ -175,78 +175,81 @@
 
         <!-- 實體發票預覽區 -->
         <div class="invoice-paper rounded-lg shadow-2xl p-3 text-xs border border-gray-300 overflow-x-auto select-none mt-2" id="invoicePreviewBox">
-            <!-- 發票頭 -->
-            <div class="flex justify-between items-center border-b-2 border-black pb-1 mb-1">
-                <span class="font-bold text-sm">XY</span>
-                <div class="text-center">
-                    <span class="font-bold tracking-widest text-sm">統 一 發 票 (三聯式)</span>
-                    <div class="text-[10px] text-gray-600">中華民國 <span id="currentYear">115</span> 年 <span id="currentMonth">7</span>、<span id="currentMonthEnd">8</span> 月份</div>
+            <!-- 發票縮放包裝器 -->
+            <div id="invoiceInnerContent" class="min-w-[320px] transition-all duration-200 ease-in-out">
+                <!-- 發票頭 -->
+                <div class="flex justify-between items-center border-b-2 border-black pb-1 mb-1">
+                    <span class="font-bold text-sm">XY</span>
+                    <div class="text-center">
+                        <span class="font-bold tracking-widest text-sm">統 一 發 票 (三聯式)</span>
+                        <div class="text-[10px] text-gray-600">中華民國 <span id="currentYear">115</span> 年 <span id="currentMonth">7</span>、<span id="currentMonthEnd">8</span> 月份</div>
+                    </div>
+                    <div class="text-[9px] border border-black px-1">
+                        字軌：XY00000000
+                    </div>
                 </div>
-                <div class="text-[9px] border border-black px-1">
-                    字軌：XY00000000
-                </div>
-            </div>
 
-            <!-- 買受人資訊 -->
-            <div class="border-b border-black pb-1 mb-1 space-y-0.5 text-[11px]">
-                <div class="flex justify-between">
-                    <div>買 受 人：<span id="previewBuyerName" class="font-medium"></span></div>
-                    <div>統一編號：<span id="previewBuyerTaxId" class="font-mono font-bold tracking-wider"></span></div>
+                <!-- 買受人資訊 -->
+                <div class="border-b border-black pb-1 mb-1 space-y-0.5 text-[11px]">
+                    <div class="flex justify-between">
+                        <div>買 受 人：<span id="previewBuyerName" class="font-medium"></span></div>
+                        <div>統一編號：<span id="previewBuyerTaxId" class="font-mono font-bold tracking-wider"></span></div>
+                    </div>
+                    <div class="flex">
+                        <div>地　　址：</div>
+                    </div>
                 </div>
-                <div class="flex">
-                    <div>地  址：</div>
-                </div>
-            </div>
 
-            <!-- 品名表格 -->
-            <table class="w-full border-collapse border border-black text-center text-[11px] mb-1">
-                <thead>
-                    <tr class="bg-amber-100 border-b border-black">
-                        <th class="border border-black p-1 w-2/5">品 名</th>
-                        <th class="border border-black p-1 w-1/6">數量</th>
-                        <th class="border border-black p-1 w-1/6">單 價</th>
-                        <th class="border border-black p-1 w-1/5">金 額</th>
-                        <th class="border border-black p-1">備 註</th>
-                    </tr>
-                </thead>
-                <tbody id="previewTableRows">
-                    <!-- 動態填入 5 行 -->
-                </tbody>
-            </table>
+                <!-- 品名表格 -->
+                <table class="w-full border-collapse border border-black text-center text-[11px] mb-1">
+                    <thead>
+                        <tr class="bg-amber-100 border-b border-black">
+                            <th class="border border-black p-1 w-2/5">品 名</th>
+                            <th class="border border-black p-1 w-1/6">數量</th>
+                            <th class="border border-black p-1 w-1/6">單 價</th>
+                            <th class="border border-black p-1 w-1/5">金 額</th>
+                            <th class="border border-black p-1">備 註</th>
+                        </tr>
+                    </thead>
+                    <tbody id="previewTableRows">
+                        <!-- 動態填入 5 行 -->
+                    </tbody>
+                </table>
 
-            <!-- 總計與稅額區 -->
-            <div class="border border-black mb-1 text-[11px]">
-                <div class="flex border-b border-black">
-                    <div class="w-3/4 text-right pr-2 py-0.5 font-bold border-r border-black">合 計 (銷售額)</div>
-                    <div id="previewSubTotal" class="w-1/4 text-right pr-2 py-0.5 font-mono">0</div>
+                <!-- 總計與稅額區 -->
+                <div class="border border-black mb-1 text-[11px]">
+                    <div class="flex border-b border-black">
+                        <div class="w-3/4 text-right pr-2 py-0.5 font-bold border-r border-black">合 計 (銷售額)</div>
+                        <div id="previewSubTotal" class="w-1/4 text-right pr-2 py-0.5 font-mono">0</div>
+                    </div>
+                    <div class="flex border-b border-black">
+                        <div class="w-3/4 text-right pr-2 py-0.5 font-bold border-r border-black">營 業 稅 (5%)</div>
+                        <div id="previewTaxAmount" class="w-1/4 text-right pr-2 py-0.5 font-mono">0</div>
+                    </div>
+                    <div class="flex border-b border-black bg-amber-50">
+                        <div class="w-3/4 text-right pr-2 py-1 font-bold border-r border-black">總 計</div>
+                        <div id="previewGrandTotal" class="w-1/4 text-right pr-2 py-1 font-mono font-bold">0</div>
+                    </div>
+                    <div class="flex items-center text-[10px] p-1">
+                        <span class="whitespace-nowrap mr-1">總計新台幣(中文大寫)：</span>
+                        <span id="previewChineseAmount" class="font-bold underline text-blue-900 tracking-wider">零元整</span>
+                    </div>
                 </div>
-                <div class="flex border-b border-black">
-                    <div class="w-3/4 text-right pr-2 py-0.5 font-bold border-r border-black">營 業 稅 (5%)</div>
-                    <div id="previewTaxAmount" class="w-1/4 text-right pr-2 py-0.5 font-mono">0</div>
-                </div>
-                <div class="flex border-b border-black bg-amber-50">
-                    <div class="w-3/4 text-right pr-2 py-1 font-bold border-r border-black">總 計</div>
-                    <div id="previewGrandTotal" class="w-1/4 text-right pr-2 py-1 font-mono font-bold">0</div>
-                </div>
-                <div class="flex items-center text-[10px] p-1">
-                    <span class="whitespace-nowrap mr-1">總計新台幣(中文大寫)：</span>
-                    <span id="previewChineseAmount" class="font-bold underline text-blue-900 tracking-wider">零元整</span>
-                </div>
-            </div>
 
-            <!-- 課稅別與發票章 -->
-            <div class="grid grid-cols-2 gap-1 items-center border border-black p-1 text-[10px]">
-                <div class="flex items-center space-x-2 border-r border-black pr-1">
-                    <span>課 稅 別：</span>
-                    <span class="flex items-center space-x-1"><span>應稅</span> <span id="checkTaxable" class="border border-black px-1 font-bold">✓</span></span>
-                    <span class="flex items-center space-x-1"><span>零稅率</span> <span id="checkZero" class="border border-black px-1 text-transparent">✓</span></span>
-                    <span class="flex items-center space-x-1"><span>免稅</span> <span id="checkTaxFree" class="border border-black px-1 text-transparent">✓</span></span>
+                <!-- 課稅別與發票章 -->
+                <div class="grid grid-cols-2 gap-1 items-center border border-black p-1 text-[10px]">
+                    <div class="flex items-center space-x-2 border-r border-black pr-1">
+                        <span>課 稅 別：</span>
+                        <span class="flex items-center space-x-1"><span>應稅</span> <span id="checkTaxable" class="border border-black px-1 font-bold">✓</span></span>
+                        <span class="flex items-center space-x-1"><span>零稅率</span> <span id="checkZero" class="border border-black px-1 text-transparent">✓</span></span>
+                        <span class="flex items-center space-x-1"><span>免稅</span> <span id="checkTaxFree" class="border border-black px-1 text-transparent">✓</span></span>
+                    </div>
+                    <div class="text-center relative py-2">
+                        <div class="text-[9px] text-gray-500">營業人蓋用統一發票專用章</div>
+                        <div class="font-bold text-amber-700 text-sm tracking-widest mt-0.5">賀眾商號發票章</div>
+                    </div>
                 </div>
-                <div class="text-center relative py-2">
-                    <div class="text-[9px] text-gray-500">營業人蓋用統一發票專用章</div>
-                    <div class="font-bold text-amber-700 text-sm tracking-widest mt-0.5">賀眾商號發票章</div>
-                </div>
-            </div>
+            </div> <!-- 縮放包裝器結束 -->
         </div>
 
         <!-- 中文大寫底部提示 -->
@@ -255,6 +258,17 @@
         </div>
 
     </main>
+
+    <!-- ==================== 浮動縮放控制列 (預設隱藏) ==================== -->
+    <div id="zoomControls" class="hidden fixed bottom-8 left-1/2 transform -translate-x-1/2 bg-gray-800/95 backdrop-blur-md rounded-full px-2 py-2 shadow-2xl z-[70] items-center space-x-4 border border-gray-600">
+        <button onclick="adjustZoom(-0.2)" class="w-12 h-12 flex items-center justify-center text-white bg-gray-700 hover:bg-gray-600 rounded-full text-xl active:scale-90 transition shadow-inner">
+            <i class="fa-solid fa-minus"></i>
+        </button>
+        <span id="zoomText" class="text-white text-base font-bold w-16 text-center tracking-wider">100%</span>
+        <button onclick="adjustZoom(0.2)" class="w-12 h-12 flex items-center justify-center text-white bg-gray-700 hover:bg-gray-600 rounded-full text-xl active:scale-90 transition shadow-inner">
+            <i class="fa-solid fa-plus"></i>
+        </button>
+    </div>
 
     <!-- 邏輯腳本 -->
     <script>
@@ -552,7 +566,7 @@
         }
 
         // ==========================================
-        // 核心更新：尾差調整集中最後一筆
+        // 核心更新：尾差調整集中最後一筆（支援最多兩位小數精準顯示）
         // ==========================================
         function updateInvoicePreview() {
             document.getElementById('previewBuyerName').innerText = buyerInfo.name || "（請輸入公司抬頭）";
@@ -561,15 +575,12 @@
             const rateType = document.getElementById('taxRateSelect').value;
             const isTaxable = rateType === '0.05';
 
-            // 1. 取得所有有效填寫的行 (同時保留原始索引)
             let activeRows = rowsData.map((row, idx) => ({...row, originalIdx: idx})).filter(r => r.qty > 0 && (r.incPrice > 0 || r.exPrice > 0));
 
-            // 計算精確的含稅總計與推算的未稅總計
             let totalInc = activeRows.reduce((sum, row) => sum + (row.qty * row.incPrice), 0);
             totalInc = Math.round(totalInc);
             let targetTotalEx = isTaxable ? Math.round(totalInc / 1.05) : totalInc;
 
-            // 建立空的渲染資料集
             let renderData = rowsData.map(row => ({
                 name: row.name,
                 qty: row.qty,
@@ -578,7 +589,6 @@
                 displayAmount: ''
             }));
 
-            // 2. 開始計算各行並把尾差壓在最後一筆
             if (activeRows.length > 0) {
                 let accumulatedEx = 0;
 
@@ -587,7 +597,6 @@
                     let origIdx = r.originalIdx;
                     
                     if (i < activeRows.length - 1) {
-                        // 前面的行數：嚴格遵守 (未稅單價 * 數量)
                         let exPrice = r.exPrice; 
                         let amount = r.qty * exPrice;
                         accumulatedEx += amount;
@@ -595,11 +604,20 @@
                         renderData[origIdx].displayExPrice = exPrice;
                         renderData[origIdx].displayAmount = amount;
                     } else {
-                        // 最後一行：目標總額扣掉前面所有金額 (吸收誤差)
                         let remainingEx = targetTotalEx - accumulatedEx;
+                        let exactUnitEx = remainingEx / r.qty;
                         
-                        // 用吸收誤差後的金額反推單價
-                        let exPrice = Math.round(remainingEx / r.qty); 
+                        // 判斷是否能在小數點兩位內除盡（排除浮點數精度誤差）
+                        let isExactTwoDecimals = Math.abs(Math.round(exactUnitEx * 100) - (exactUnitEx * 100)) < 1e-9;
+                        
+                        let exPrice;
+                        if (isExactTwoDecimals) {
+                            // 能整除或最多兩位小數，保留精準數值（並自動去掉多餘的0）
+                            exPrice = Number(exactUnitEx.toFixed(2));
+                        } else {
+                            // 超過兩位小數（除不盡），四捨五入取整數
+                            exPrice = Math.round(exactUnitEx);
+                        }
 
                         renderData[origIdx].displayExPrice = exPrice;
                         renderData[origIdx].displayAmount = remainingEx;
@@ -607,11 +625,10 @@
                 }
             }
 
-            // 3. 渲染 HTML 表格
             let tbodyHtml = '';
             renderData.forEach((row, idx) => {
                 const displayQty = row.qty > 0 ? row.qty : '';
-                const displayEx = row.displayExPrice !== '' ? row.displayExPrice.toLocaleString() : '';
+                const displayEx = row.displayExPrice !== '' ? row.displayExPrice.toLocaleString(undefined, { maximumFractionDigits: 2 }) : '';
                 const displayAmt = row.displayAmount !== '' ? row.displayAmount.toLocaleString() : '';
 
                 tbodyHtml += `
@@ -626,7 +643,6 @@
             });
             document.getElementById('previewTableRows').innerHTML = tbodyHtml;
 
-            // 4. 計算稅金與總計顯示
             const taxAmount = isTaxable ? totalInc - targetTotalEx : 0;
             const grandTotal = totalInc; 
 
@@ -663,18 +679,49 @@
                     text: '請查看開立的發票細節。'
                 }).catch(console.error);
             } else {
-                alert("發票資料已準備就緒，可進行截圖分享！");
+                // 使用頁面提示替代 alert
+                const toast = document.createElement('div');
+                toast.className = 'fixed bottom-20 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white px-4 py-2 rounded-lg shadow-lg text-sm z-50 border border-gray-700';
+                toast.innerText = '發票資料已準備就緒，可進行截圖分享！';
+                document.body.appendChild(toast);
+                setTimeout(() => toast.remove(), 2500);
             }
         }
 
+        // ==========================================
+        // 放大縮放控制功能
+        // ==========================================
         let isZoomed = false;
+        let currentZoomLevel = 1.0;
+
+        function adjustZoom(delta) {
+            currentZoomLevel += delta;
+            
+            if (currentZoomLevel < 0.5) currentZoomLevel = 0.5;
+            if (currentZoomLevel > 3.0) currentZoomLevel = 3.0;
+            
+            document.getElementById('zoomText').innerText = Math.round(currentZoomLevel * 100) + '%';
+            
+            const content = document.getElementById('invoiceInnerContent');
+            content.style.zoom = currentZoomLevel;
+            
+            if (navigator.userAgent.toLowerCase().indexOf('firefox') > -1) {
+                content.style.transform = `scale(${currentZoomLevel})`;
+                content.style.transformOrigin = 'top left';
+            }
+        }
+
         function toggleZoom() {
             const box = document.getElementById('invoicePreviewBox');
             let closeBtn = document.getElementById('closeZoomBtn');
+            const zoomControls = document.getElementById('zoomControls');
             isZoomed = !isZoomed;
 
             if(isZoomed) {
-                box.classList.add('fixed', 'inset-0', 'sm:inset-4', 'z-50', 'bg-white', 'overflow-y-auto', 'p-4', 'pt-16');
+                box.classList.add('fixed', 'inset-0', 'sm:inset-4', 'z-50', 'bg-white', 'overflow-auto', 'p-4', 'pt-16');
+                
+                zoomControls.classList.remove('hidden');
+                zoomControls.classList.add('flex');
                 
                 if (!closeBtn) {
                     closeBtn = document.createElement('button');
@@ -685,14 +732,23 @@
                     document.body.appendChild(closeBtn);
                 }
                 closeBtn.style.display = 'flex';
+                
+                currentZoomLevel = 1.2;
+                adjustZoom(0);
+
             } else {
-                box.classList.remove('fixed', 'inset-0', 'sm:inset-4', 'z-50', 'bg-white', 'overflow-y-auto', 'p-4', 'pt-16');
+                box.classList.remove('fixed', 'inset-0', 'sm:inset-4', 'z-50', 'bg-white', 'overflow-auto', 'p-4', 'pt-16');
                 if (closeBtn) {
                     closeBtn.style.display = 'none';
                 }
+                
+                zoomControls.classList.add('hidden');
+                zoomControls.classList.remove('flex');
+                
+                currentZoomLevel = 1.0;
+                adjustZoom(0);
             }
         }
     </script>
 </body>
 </html>
-```eof
