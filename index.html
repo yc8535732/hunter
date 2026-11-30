@@ -3,12 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>賀眾商號發票系統</title>
-    <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#2D3748">
-    <meta name="mobile-web-app-capable" content="yes">
-    <link rel="icon" type="image/png" href="icon-192.png">
-    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <title>賀眾商號發票系統 V7.1</title>
     
     <!-- 蘋果 iOS 專屬 PWA 優化標籤 -->
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -72,21 +67,14 @@
     <header class="bg-gray-900 border-b border-gray-800 px-4 py-3 flex justify-between items-center z-10 sticky top-0">
         <div class="flex items-center space-x-2">
             <span class="text-lg font-black tracking-widest text-white truncate max-w-[150px]">賀眾商號</span>
-        </div>
-        <div class="flex items-center space-x-3">
-            <span class="bg-emerald-600 text-white text-xs px-3 py-1.5 rounded-full font-bold shadow whitespace-nowrap">
-                <i class="fa-solid fa-coins mr-1"></i>稅金 <span id="headerTotalAmount">0</span>元
-            </span>
-            <button class="text-gray-300 hover:text-white text-xl">
-                <i class="fa-solid fa-bars"></i>
-            </button>
+            <span class="text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 px-1.5 py-0.5 rounded">V7.1</span>
         </div>
     </header>
 
     <!-- 主要操作區 -->
     <main class="flex-1 p-4 max-w-2xl mx-auto w-full space-y-4 pb-10">
         
-        <!-- 稅率與行數切換區 -->
+        <!-- 稅率與計價基準 -->
         <div class="grid grid-cols-2 gap-3">
             <div>
                 <label class="block text-xs text-gray-400 mb-1">稅率</label>
@@ -97,14 +85,23 @@
                 </select>
             </div>
             <div>
-                <label class="block text-xs text-gray-400 mb-1">第幾行 (品項)</label>
-                <div class="flex bg-gray-800 border border-gray-700 rounded-lg p-1 justify-between" id="rowTabs">
-                    <button onclick="switchRow(0)" class="row-tab flex-1 py-1 rounded text-sm font-bold bg-amber-500 text-gray-900 transition">1</button>
-                    <button onclick="switchRow(1)" class="row-tab flex-1 py-1 rounded text-sm font-bold text-gray-300 hover:text-white transition">2</button>
-                    <button onclick="switchRow(2)" class="row-tab flex-1 py-1 rounded text-sm font-bold text-gray-300 hover:text-white transition">3</button>
-                    <button onclick="switchRow(3)" class="row-tab flex-1 py-1 rounded text-sm font-bold text-gray-300 hover:text-white transition">4</button>
-                    <button onclick="switchRow(4)" class="row-tab flex-1 py-1 rounded text-sm font-bold text-gray-300 hover:text-white transition">5</button>
-                </div>
+                <label class="block text-xs text-gray-400 mb-1">計價基準</label>
+                <select id="calcModeSelect" class="w-full bg-gray-800 border border-gray-700 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-amber-500" onchange="onCalcModeChange()">
+                    <option value="inc">含稅反推 (依收款)</option>
+                    <option value="ex">未稅正算 (依銷售額)</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- 行數切換區 -->
+        <div>
+            <label class="block text-xs text-gray-400 mb-1">第幾行 (品項)</label>
+            <div class="flex bg-gray-800 border border-gray-700 rounded-lg p-1 justify-between gap-1" id="rowTabs">
+                <button onclick="switchRow(0)" class="row-tab flex-1 py-1.5 rounded text-sm font-bold bg-amber-500 text-gray-900 transition relative">1</button>
+                <button onclick="switchRow(1)" class="row-tab flex-1 py-1.5 rounded text-sm font-bold text-gray-300 hover:text-white transition relative">2</button>
+                <button onclick="switchRow(2)" class="row-tab flex-1 py-1.5 rounded text-sm font-bold text-gray-300 hover:text-white transition relative">3</button>
+                <button onclick="switchRow(3)" class="row-tab flex-1 py-1.5 rounded text-sm font-bold text-gray-300 hover:text-white transition relative">4</button>
+                <button onclick="switchRow(4)" class="row-tab flex-1 py-1.5 rounded text-sm font-bold text-gray-300 hover:text-white transition relative">5</button>
             </div>
         </div>
 
@@ -112,15 +109,21 @@
         <div class="grid grid-cols-3 gap-2">
             <div>
                 <label class="block text-xs text-gray-400 mb-1">數量</label>
-                <input type="number" id="itemQty" value="1" min="0" inputmode="numeric" oninput="onBasicInputChange()" class="w-full bg-gray-800 border border-gray-700 rounded-lg p-2 text-white text-center focus:outline-none focus:border-amber-500">
+                <input type="number" id="itemQty" value="1" min="0" step="any" inputmode="decimal" oninput="onBasicInputChange()" class="w-full bg-gray-800 border border-gray-700 rounded-lg p-2 text-white text-center focus:outline-none focus:border-amber-500">
             </div>
             <div>
-                <label class="block text-xs text-gray-400 mb-1">收款(含稅價)</label>
-                <input type="number" id="itemIncPrice" value="0" min="0" inputmode="numeric" oninput="onIncPriceChange()" class="w-full bg-gray-800 border border-gray-700 rounded-lg p-2 text-white text-center focus:outline-none focus:border-amber-500">
+                <label class="block text-xs text-gray-400 mb-1 flex items-center justify-between">
+                    <span>收款(含稅價)</span>
+                    <span id="badgeInc" class="text-[10px] text-amber-400 hidden">主</span>
+                </label>
+                <input type="number" id="itemIncPrice" value="0" min="0" step="any" inputmode="decimal" oninput="onIncPriceChange()" class="w-full bg-gray-800 border border-gray-700 rounded-lg p-2 text-white text-center focus:outline-none focus:border-amber-500">
             </div>
             <div>
-                <label class="block text-xs text-gray-400 mb-1">銷售額(未稅)</label>
-                <input type="number" id="itemExPrice" value="0" min="0" inputmode="numeric" oninput="onExPriceChange()" class="w-full bg-gray-800 border border-gray-700 rounded-lg p-2 text-white text-center focus:outline-none focus:border-amber-500">
+                <label class="block text-xs text-gray-400 mb-1 flex items-center justify-between">
+                    <span>銷售額(未稅)</span>
+                    <span id="badgeEx" class="text-[10px] text-amber-400 hidden">主</span>
+                </label>
+                <input type="number" id="itemExPrice" value="0" min="0" step="any" inputmode="decimal" oninput="onExPriceChange()" class="w-full bg-gray-800 border border-gray-700 rounded-lg p-2 text-white text-center focus:outline-none focus:border-amber-500">
             </div>
         </div>
 
@@ -164,19 +167,20 @@
         </div>
 
         <!-- 功能與操作區 -->
-        <div class="flex justify-between items-center py-2 border-t border-gray-700 mt-4 pt-4">
-            <button onclick="clearAll()" class="bg-red-900/40 text-red-300 hover:bg-red-800 hover:text-white px-4 py-2.5 rounded-lg border border-red-500/30 transition shadow text-sm font-medium active:scale-95">
+        <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 py-2 border-t border-gray-700 mt-4 pt-4">
+            <button onclick="clearAll()" class="justify-self-start bg-red-900/40 text-red-300 hover:bg-red-800 hover:text-white px-3 sm:px-4 py-2.5 rounded-lg border border-red-500/30 transition shadow text-sm font-medium active:scale-95 whitespace-nowrap">
                 <i class="fa-solid fa-rotate-right mr-1"></i> 清空重填
             </button>
-            <div class="flex space-x-3">
-                <button onclick="shareInvoice()" class="bg-cyan-600 hover:bg-cyan-500 text-white w-12 h-12 rounded-xl flex items-center justify-center shadow-lg transition active:scale-95">
-                    <i class="fa-solid fa-share-nodes text-lg"></i>
-                </button>
-                <button onclick="toggleZoom()" class="bg-amber-500 hover:bg-amber-400 text-gray-900 w-12 h-12 rounded-xl flex items-center justify-center shadow-lg transition active:scale-95">
-                    <i class="fa-solid fa-expand text-lg"></i>
-                </button>
-            </div>
+            <span class="justify-self-center bg-emerald-600 text-white text-sm px-4 py-2 rounded-full font-bold shadow whitespace-nowrap">
+                <i class="fa-solid fa-coins mr-1.5"></i>稅金 <span id="headerTotalAmount">0</span>元
+            </span>
+            <button onclick="toggleZoom()" class="justify-self-end bg-amber-500 hover:bg-amber-400 text-gray-900 w-12 h-12 rounded-xl flex items-center justify-center shadow-lg transition active:scale-95 shrink-0">
+                <i class="fa-solid fa-expand text-lg"></i>
+            </button>
         </div>
+
+        <!-- 智慧稅差與除不盡提示區（預設隱藏） -->
+        <div id="taxAlertBox" class="hidden space-y-2"></div>
 
         <!-- 實體發票預覽區 -->
         <div class="invoice-paper rounded-lg shadow-2xl p-3 text-xs border border-gray-300 overflow-x-auto select-none mt-2" id="invoicePreviewBox">
@@ -259,7 +263,7 @@
 
         <!-- 中文大寫底部提示 -->
         <div class="text-center text-xs text-gray-400 py-2 pb-6">
-            中文大寫總計：<span id="footerChineseAmount" class="text-amber-400 font-bold">零</span>
+            中文大寫總計：<span id="footerChineseAmount" class="text-amber-400 font-bold">零元整</span>
         </div>
 
     </main>
@@ -278,17 +282,38 @@
     <!-- 邏輯腳本 -->
     <script>
         let currentActiveRow = 0;
-        let rowsData = [
-            { qty: 1, incPrice: 0, exPrice: 0, unit: '式', name: '此欄位填品項' },
-            { qty: 0, incPrice: 0, exPrice: 0, unit: '', name: '' },
-            { qty: 0, incPrice: 0, exPrice: 0, unit: '', name: '' },
-            { qty: 0, incPrice: 0, exPrice: 0, unit: '', name: '' },
-            { qty: 0, incPrice: 0, exPrice: 0, unit: '', name: '' }
-        ];
-        let buyerInfo = {
-            name: '',
-            taxId: ''
-        };
+        let rowsData = createDefaultRows();
+        let buyerInfo = { name: '', taxId: '' };
+        let lastAbsorberInfo = null; // 暫存尾差吸收行資訊供拆行或轉1式使用
+        let absorberDecimalActive = false; // 是否啟用單價小數點四捨五入顯示
+
+        function createDefaultRows() {
+            return [
+                { qty: 1, incPrice: 0, exPrice: 0, unit: '式', name: '此欄位填品項', priceMode: 'inc' },
+                { qty: 0, incPrice: 0, exPrice: 0, unit: '', name: '', priceMode: 'inc' },
+                { qty: 0, incPrice: 0, exPrice: 0, unit: '', name: '', priceMode: 'inc' },
+                { qty: 0, incPrice: 0, exPrice: 0, unit: '', name: '', priceMode: 'inc' },
+                { qty: 0, incPrice: 0, exPrice: 0, unit: '', name: '', priceMode: 'inc' }
+            ];
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function isExactTwoDecimals(val) {
+            return Math.abs(Math.round(val * 100) - (val * 100)) < 1e-9;
+        }
+
+        function formatCleanNumber(val) {
+            if (!val) return '';
+            return Number(val.toFixed(2));
+        }
 
         window.onload = function() {
             const now = new Date();
@@ -303,84 +328,102 @@
             updateInvoicePreview();
         };
 
-        function switchRow(index) {
-            currentActiveRow = index;
+        function updateRowTabStyles() {
             const buttons = document.querySelectorAll('.row-tab');
             buttons.forEach((btn, idx) => {
-                if(idx === index) {
-                    btn.className = "row-tab flex-1 py-1 rounded text-sm font-bold bg-amber-500 text-gray-900 transition";
+                const r = rowsData[idx];
+                const hasAmount = r.qty > 0 && (r.incPrice > 0 || r.exPrice > 0);
+                const dotHtml = hasAmount
+                    ? `<span class="inline-block w-1.5 h-1.5 rounded-full ml-1 align-middle ${idx === currentActiveRow ? 'bg-gray-900' : 'bg-emerald-400'}"></span>`
+                    : '';
+                btn.innerHTML = `${idx + 1}${dotHtml}`;
+
+                if (idx === currentActiveRow) {
+                    btn.className = "row-tab flex-1 py-1.5 rounded text-sm font-bold bg-amber-500 text-gray-900 transition relative";
                 } else {
-                    btn.className = "row-tab flex-1 py-1 rounded text-sm font-bold text-gray-300 hover:text-white transition";
+                    btn.className = "row-tab flex-1 py-1.5 rounded text-sm font-bold text-gray-300 hover:text-white transition relative";
                 }
             });
+        }
+
+        function switchRow(index) {
+            currentActiveRow = index;
             updateFormFromCurrentRow();
+            updateRowTabStyles();
         }
 
         function updateFormFromCurrentRow() {
             const row = rowsData[currentActiveRow];
             document.getElementById('itemQty').value = row.qty || '';
-            document.getElementById('itemIncPrice').value = row.incPrice ? Math.round(row.incPrice) : '';
-            document.getElementById('itemExPrice').value = row.exPrice ? Math.round(row.exPrice) : '';
+            document.getElementById('itemIncPrice').value = row.incPrice ? formatCleanNumber(row.incPrice) : '';
+            document.getElementById('itemExPrice').value = row.exPrice ? formatCleanNumber(row.exPrice) : '';
             document.getElementById('itemUnit').value = row.unit || '';
             document.getElementById('itemName').value = row.name || '';
+            updateModeBadges();
         }
 
-        function syncDOMToData() {
+        function updateModeBadges() {
+            const calcMode = document.getElementById('calcModeSelect').value;
+            document.getElementById('badgeInc').classList.toggle('hidden', calcMode !== 'inc');
+            document.getElementById('badgeEx').classList.toggle('hidden', calcMode !== 'ex');
+        }
+
+        function onBasicInputChange() {
             const qty = parseFloat(document.getElementById('itemQty').value) || 0;
-            const exPrice = parseFloat(document.getElementById('itemExPrice').value) || 0;
-            const incPrice = parseFloat(document.getElementById('itemIncPrice').value) || 0;
             const unit = document.getElementById('itemUnit').value;
             const name = document.getElementById('itemName').value;
 
             rowsData[currentActiveRow].qty = qty;
-            rowsData[currentActiveRow].exPrice = exPrice;
-            rowsData[currentActiveRow].incPrice = incPrice; 
             rowsData[currentActiveRow].unit = unit;
             rowsData[currentActiveRow].name = name;
 
             updateInvoicePreview();
         }
 
-        function onBasicInputChange() {
-            syncDOMToData();
-        }
-
         function onIncPriceChange() {
             const incInput = document.getElementById('itemIncPrice').value;
-            let incPrice = parseFloat(incInput) || 0;
+            const incPrice = parseFloat(incInput) || 0;
             const rateType = document.getElementById('taxRateSelect').value;
-            
-            let exPrice = incPrice;
-            if (rateType === '0.05') {
-                exPrice = incPrice / 1.05;
-            }
-            document.getElementById('itemExPrice').value = Math.round(exPrice);
-            syncDOMToData();
+
+            const exPrice = rateType === '0.05' ? (incPrice / 1.05) : incPrice;
+            rowsData[currentActiveRow].incPrice = incPrice;
+            rowsData[currentActiveRow].exPrice = exPrice;
+            rowsData[currentActiveRow].priceMode = 'inc';
+
+            document.getElementById('itemExPrice').value = exPrice ? formatCleanNumber(exPrice) : '';
+            updateInvoicePreview();
         }
 
         function onExPriceChange() {
             const exInput = document.getElementById('itemExPrice').value;
-            let exPrice = parseFloat(exInput) || 0;
+            const exPrice = parseFloat(exInput) || 0;
             const rateType = document.getElementById('taxRateSelect').value;
-            
-            let incPrice = exPrice;
-            if (rateType === '0.05') {
-                incPrice = exPrice * 1.05;
-            }
-            document.getElementById('itemIncPrice').value = Math.round(incPrice);
-            syncDOMToData();
+
+            const incPrice = rateType === '0.05' ? (exPrice * 1.05) : exPrice;
+            rowsData[currentActiveRow].exPrice = exPrice;
+            rowsData[currentActiveRow].incPrice = incPrice;
+            rowsData[currentActiveRow].priceMode = 'ex';
+
+            document.getElementById('itemIncPrice').value = incPrice ? formatCleanNumber(incPrice) : '';
+            updateInvoicePreview();
         }
 
         function onTaxRateChange() {
             const rateType = document.getElementById('taxRateSelect').value;
+            const isTaxable = rateType === '0.05';
             rowsData.forEach(row => {
-                if (rateType === '0.05') {
-                    row.exPrice = Math.round(row.incPrice / 1.05);
+                if (row.priceMode === 'ex') {
+                    row.incPrice = isTaxable ? (row.exPrice * 1.05) : row.exPrice;
                 } else {
-                    row.exPrice = row.incPrice;
+                    row.exPrice = isTaxable ? (row.incPrice / 1.05) : row.incPrice;
                 }
             });
             updateFormFromCurrentRow();
+            updateInvoicePreview();
+        }
+
+        function onCalcModeChange() {
+            updateModeBadges();
             updateInvoicePreview();
         }
 
@@ -480,7 +523,7 @@
                         if (taxId !== '無統編') {
                             const li = document.createElement('li');
                             li.className = 'px-4 py-3 border-b border-gray-100 hover:bg-amber-50 cursor-pointer flex justify-between items-center transition';
-                            li.innerHTML = `<span class="font-bold text-gray-800">${compName}</span> <span class="text-xs text-gray-500 font-mono bg-gray-100 px-2 py-1 rounded">${taxId}</span>`;
+                            li.innerHTML = `<span class="font-bold text-gray-800">${escapeHtml(compName)}</span> <span class="text-xs text-gray-500 font-mono bg-gray-100 px-2 py-1 rounded">${escapeHtml(taxId)}</span>`;
                             
                             li.onclick = (e) => {
                                 e.stopPropagation(); 
@@ -510,13 +553,9 @@
         }
 
         function clearAll() {
-            rowsData = [
-                { qty: 1, incPrice: 0, exPrice: 0, unit: '式', name: '此欄位填品項' },
-                { qty: 0, incPrice: 0, exPrice: 0, unit: '', name: '' },
-                { qty: 0, incPrice: 0, exPrice: 0, unit: '', name: '' },
-                { qty: 0, incPrice: 0, exPrice: 0, unit: '', name: '' },
-                { qty: 0, incPrice: 0, exPrice: 0, unit: '', name: '' }
-            ];
+            rowsData = createDefaultRows();
+            absorberDecimalActive = false;
+            document.getElementById('taxRateSelect').value = '0.05';
             document.getElementById('buyerName').value = '';
             document.getElementById('buyerTaxId').value = '';
             document.getElementById('taxIdStatus').classList.add('hidden');
@@ -529,39 +568,58 @@
             updateInvoicePreview();
         }
 
+        // ==========================================
+        // 中文大寫轉換（修正零位判斷）
+        // ==========================================
         function numberToChinese(num) {
             if (isNaN(num) || num <= 0) return "零元整";
-            const chineseDigits = ["零", "壹", "貳", "參", "肆", "伍", "陸", "柒", "捌", "玖"];
-            const chineseUnits = ["", "拾", "佰", "仟"];
-            const chineseSections = ["", "萬", "億"];
+            const digits = ["零", "壹", "貳", "參", "肆", "伍", "陸", "柒", "捌", "玖"];
+            const units = ["", "拾", "佰", "仟"];
+            const sections = ["", "萬", "億", "兆"];
 
             let intNum = Math.floor(num);
             if (intNum === 0) return "零元整";
 
             let res = "";
             let sectionIndex = 0;
-            let zeroFlag = false;
+            let needZero = false;
 
             while (intNum > 0) {
-                let section = intNum % 10000;
-                let sectionStr = "";
-
-                for (let i = 0; i < 4 && section > 0; i++) {
-                    let digit = section % 10;
-                    if (digit === 0) {
-                        if (!zeroFlag && i > 0) {
-                            zeroFlag = true;
-                            sectionStr = chineseDigits[0] + sectionStr;
-                        }
-                    } else {
-                        zeroFlag = false;
-                        sectionStr = chineseDigits[digit] + chineseUnits[i] + sectionStr;
+                const section = intNum % 10000;
+                if (section === 0) {
+                    if (res !== "" && !res.startsWith("零")) {
+                        needZero = true;
                     }
-                    section = Math.floor(section / 10);
-                }
+                } else {
+                    let sectionStr = "";
+                    let zeroInSection = false;
+                    let hasNonZero = false;
+                    let temp = section;
 
-                if (sectionStr !== "") {
-                    res = sectionStr + chineseSections[sectionIndex] + res;
+                    for (let i = 0; i < 4 && temp > 0; i++) {
+                        const d = temp % 10;
+                        if (d === 0) {
+                            if (hasNonZero && !zeroInSection) {
+                                zeroInSection = true;
+                                sectionStr = digits[0] + sectionStr;
+                            }
+                        } else {
+                            zeroInSection = false;
+                            hasNonZero = true;
+                            sectionStr = digits[d] + units[i] + sectionStr;
+                        }
+                        temp = Math.floor(temp / 10);
+                    }
+
+                    if (needZero) {
+                        res = digits[0] + res;
+                        needZero = false;
+                    }
+                    res = sectionStr + sections[sectionIndex] + res;
+
+                    if (section < 1000 && Math.floor(intNum / 10000) > 0) {
+                        needZero = true;
+                    }
                 }
                 sectionIndex++;
                 intNum = Math.floor(intNum / 10000);
@@ -571,20 +629,40 @@
         }
 
         // ==========================================
-        // 核心更新：尾差調整集中最後一筆（支援最多兩位小數精準顯示）
+        // 尋找最接近的有效含稅金額（排除 10, 31, 52... 等 1元稅差跳空數字）
+        // ==========================================
+        function findNearestValidIncTotals(targetEx, totalInc) {
+            let lowEx = Math.max(0, targetEx - 1);
+            let lowInc = lowEx + Math.round(lowEx * 0.05);
+            while (lowInc >= totalInc && lowEx > 0) {
+                lowEx--;
+                lowInc = lowEx + Math.round(lowEx * 0.05);
+            }
+
+            let highEx = targetEx;
+            let highInc = highEx + Math.round(highEx * 0.05);
+            while (highInc <= totalInc) {
+                highEx++;
+                highInc = highEx + Math.round(highEx * 0.05);
+            }
+
+            return { lowInc, highInc };
+        }
+
+        // ==========================================
+        // 核心更新：智慧尾差吸收 + 稅差偵測 + 除不盡輔助
         // ==========================================
         function updateInvoicePreview() {
             document.getElementById('previewBuyerName').innerText = buyerInfo.name || "（請輸入公司抬頭）";
             document.getElementById('previewBuyerTaxId').innerText = buyerInfo.taxId || "00000000";
 
             const rateType = document.getElementById('taxRateSelect').value;
+            const calcMode = document.getElementById('calcModeSelect').value;
             const isTaxable = rateType === '0.05';
 
-            let activeRows = rowsData.map((row, idx) => ({...row, originalIdx: idx})).filter(r => r.qty > 0 && (r.incPrice > 0 || r.exPrice > 0));
-
-            let totalInc = activeRows.reduce((sum, row) => sum + (row.qty * row.incPrice), 0);
-            totalInc = Math.round(totalInc);
-            let targetTotalEx = isTaxable ? Math.round(totalInc / 1.05) : totalInc;
+            const activeRows = rowsData
+                .map((row, idx) => ({ ...row, originalIdx: idx }))
+                .filter(r => r.qty > 0 && (r.incPrice > 0 || r.exPrice > 0));
 
             let renderData = rowsData.map(row => ({
                 name: row.name,
@@ -594,52 +672,199 @@
                 displayAmount: ''
             }));
 
+            let targetTotalEx = 0;
+            let taxAmount = 0;
+            let grandTotal = 0;
+            let alerts = [];
+            lastAbsorberInfo = null;
+
             if (activeRows.length > 0) {
-                let accumulatedEx = 0;
+                if (calcMode === 'inc') {
+                    // 【模式一：含稅反推】
+                    const totalInc = Math.round(activeRows.reduce((sum, row) => sum + (row.qty * row.incPrice), 0));
+                    targetTotalEx = isTaxable ? Math.round(totalInc / 1.05) : totalInc;
+                    taxAmount = isTaxable ? totalInc - targetTotalEx : 0;
+                    grandTotal = totalInc;
 
-                for (let i = 0; i < activeRows.length; i++) {
-                    let r = activeRows[i];
-                    let origIdx = r.originalIdx;
-                    
-                    if (i < activeRows.length - 1) {
-                        let exPrice = r.exPrice; 
-                        let amount = r.qty * exPrice;
-                        accumulatedEx += amount;
-                        
-                        renderData[origIdx].displayExPrice = exPrice;
-                        renderData[origIdx].displayAmount = amount;
-                    } else {
-                        let remainingEx = targetTotalEx - accumulatedEx;
-                        let exactUnitEx = remainingEx / r.qty;
-                        
-                        // 判斷是否能在小數點兩位內除盡（排除浮點數精度誤差）
-                        let isExactTwoDecimals = Math.abs(Math.round(exactUnitEx * 100) - (exactUnitEx * 100)) < 1e-9;
-                        
-                        let exPrice;
-                        if (isExactTwoDecimals) {
-                            // 能整除或最多兩位小數，保留精準數值（並自動去掉多餘的0）
-                            exPrice = Number(exactUnitEx.toFixed(2));
-                        } else {
-                            // 超過兩位小數（除不盡），四捨五入取整數
-                            exPrice = Math.round(exactUnitEx);
+                    // 優先挑選「數量 === 1」的最後一筆當作尾差吸收項，找不到才選最後一筆
+                    let absorberPos = activeRows.length - 1;
+                    for (let i = activeRows.length - 1; i >= 0; i--) {
+                        if (activeRows[i].qty === 1) {
+                            absorberPos = i;
+                            break;
                         }
-
-                        renderData[origIdx].displayExPrice = exPrice;
-                        renderData[origIdx].displayAmount = remainingEx;
                     }
+
+                    let accumulatedEx = 0;
+                    for (let i = 0; i < activeRows.length; i++) {
+                        if (i === absorberPos) continue;
+                        const r = activeRows[i];
+                        const origIdx = r.originalIdx;
+
+                        const rawLineEx = r.qty * r.exPrice;
+                        let unitEx;
+                        if (isExactTwoDecimals(r.exPrice) && Math.abs(Math.round(rawLineEx) - rawLineEx) < 1e-9) {
+                            unitEx = Number(r.exPrice.toFixed(2));
+                        } else {
+                            unitEx = Math.round(r.exPrice);
+                        }
+                        const amount = Math.round(r.qty * unitEx);
+                        accumulatedEx += amount;
+
+                        renderData[origIdx].displayExPrice = unitEx;
+                        renderData[origIdx].displayAmount = amount;
+                    }
+
+                    // 計算尾差吸收行
+                    const absRow = activeRows[absorberPos];
+                    const absOrigIdx = absRow.originalIdx;
+                    const remainingEx = targetTotalEx - accumulatedEx;
+                    const exactUnitEx = remainingEx / absRow.qty;
+                    const exactInTwoDecimals = isExactTwoDecimals(exactUnitEx);
+                    // 自動選擇最少位數（優先 2 位，必要時升至 3~4 位）使 單價 × 數量 四捨五入等於金額
+                    let bestDecimal = { decimals: 2, value: Number(exactUnitEx.toFixed(2)) };
+                    if (!exactInTwoDecimals) {
+                        for (const d of [2, 3, 4]) {
+                            const candidate = Number(exactUnitEx.toFixed(d));
+                            bestDecimal = { decimals: d, value: candidate };
+                            if (Math.round(candidate * absRow.qty) === remainingEx) {
+                                break;
+                            }
+                        }
+                    }
+
+                    let absDisplayEx;
+                    if (exactInTwoDecimals) {
+                        absDisplayEx = Number(exactUnitEx.toFixed(2));
+                    } else if (absorberDecimalActive) {
+                        absDisplayEx = bestDecimal.value;
+                    } else {
+                        absDisplayEx = Math.round(exactUnitEx);
+                    }
+
+                    renderData[absOrigIdx].displayExPrice = absDisplayEx;
+                    renderData[absOrigIdx].displayAmount = remainingEx;
+
+                    lastAbsorberInfo = {
+                        origIdx: absOrigIdx,
+                        qty: absRow.qty,
+                        remainingEx,
+                        exactUnitEx,
+                        totalInc
+                    };
+
+                    // 檢查負數或異常尾差
+                    if (remainingEx < 0) {
+                        alerts.push({
+                            type: 'danger',
+                            html: `<div><i class="fa-solid fa-triangle-exclamation mr-1"></i> 第 ${absOrigIdx + 1} 行未稅金額為負數（${remainingEx.toLocaleString()} 元），建議檢查前幾項的未稅單價或改用「未稅正算」。</div>`
+                        });
+                    } else if (!exactInTwoDecimals) {
+                        // 單價除不盡（超過兩位小數）
+                        const hasEmptyRow = rowsData.some(r => !(r.qty > 0 && (r.incPrice > 0 || r.exPrice > 0)));
+                        const canSplit = Number.isInteger(absRow.qty) && absRow.qty > 1 && remainingEx >= absRow.qty && hasEmptyRow;
+
+                        let btnHtml = '';
+                        if (canSplit) {
+                            btnHtml += `<button onclick="autoSplitAbsorberRow()" class="bg-amber-500 hover:bg-amber-400 text-gray-900 font-bold px-2.5 py-1 rounded text-xs transition active:scale-95">自動拆行配平</button>`;
+                        }
+                        btnHtml += `<button onclick="convertAbsorberToLumpSum()" class="bg-gray-700 hover:bg-gray-600 text-white font-medium px-2.5 py-1 rounded text-xs border border-gray-500 transition active:scale-95">轉為 1 式</button>`;
+
+                        const clsDec = absorberDecimalActive
+                            ? 'bg-emerald-500 text-gray-900 font-bold border-emerald-400'
+                            : 'bg-gray-700 hover:bg-gray-600 text-emerald-300 border-emerald-500/40';
+                        btnHtml += `<button onclick="toggleAbsorberDecimal()" class="${clsDec} px-2.5 py-1 rounded text-xs border transition active:scale-95">${absorberDecimalActive ? `✓ 小數四捨 (${bestDecimal.value})` : `單價小數四捨 (${bestDecimal.value})`}</button>`;
+
+                        if (absorberDecimalActive) {
+                            const product = absDisplayEx * absRow.qty;
+                            const productRounded = Math.round(product);
+                            const isMatched = productRounded === remainingEx;
+                            const productDisplay = Number(product.toFixed(4));
+
+                            alerts.push({
+                                type: isMatched ? 'success' : 'warning',
+                                html: `
+                                    <div class="flex flex-col gap-2">
+                                        <div><i class="fa-solid ${isMatched ? 'fa-circle-check' : 'fa-triangle-exclamation'} mr-1"></i> ${isMatched
+                                            ? `已套用小數第 ${bestDecimal.decimals} 位四捨五入：單價 <b>${absDisplayEx}</b> × ${absRow.qty} = ${productDisplay}（四捨五入 = <b>${productRounded.toLocaleString()}</b> 元）`
+                                            : `單價 ${absDisplayEx} × ${absRow.qty} = ${productDisplay}（四捨五入 ${productRounded.toLocaleString()} ≠ ${remainingEx.toLocaleString()}），建議改用拆行或轉為 1 式。`
+                                        }</div>
+                                        <div class="flex flex-wrap gap-2">${btnHtml}</div>
+                                    </div>
+                                `
+                            });
+                        } else {
+                            alerts.push({
+                                type: 'warning',
+                                html: `
+                                    <div class="flex flex-col gap-2">
+                                        <div><i class="fa-solid fa-calculator mr-1"></i> 第 ${absOrigIdx + 1} 行單價除不盡（${remainingEx.toLocaleString()} ÷ ${absRow.qty} = ${exactUnitEx.toFixed(2)}...），發票上數量 × 單價會與金額有尾差。</div>
+                                        <div class="flex flex-wrap gap-2">${btnHtml}</div>
+                                    </div>
+                                `
+                            });
+                        }
+                    }
+
+                    // 檢查 1 元稅差（依總銷售額 × 5% 驗算）
+                    if (isTaxable) {
+                        const expectedTax = Math.round(targetTotalEx * 0.05);
+                        if (taxAmount !== expectedTax) {
+                            const { lowInc, highInc } = findNearestValidIncTotals(targetTotalEx, totalInc);
+                            alerts.push({
+                                type: 'warning',
+                                html: `
+                                    <div class="flex flex-col gap-2">
+                                        <div><i class="fa-solid fa-circle-info mr-1"></i> <b>1 元稅差提醒</b>：合計 ${targetTotalEx.toLocaleString()} × 5% 稅金應為 <b>${expectedTax.toLocaleString()}</b> 元，但含稅反推為 <b>${taxAmount.toLocaleString()}</b> 元。</div>
+                                        <div class="flex flex-wrap gap-2">
+                                            ${lowInc > 0 ? `<button onclick="adjustGrandTotalTo(${lowInc})" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 px-2.5 py-1 rounded text-xs transition">含稅調為 ${lowInc.toLocaleString()} 元</button>` : ''}
+                                            <button onclick="adjustGrandTotalTo(${highInc})" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 px-2.5 py-1 rounded text-xs transition">含稅調為 ${highInc.toLocaleString()} 元</button>
+                                            <button onclick="switchToExMode()" class="bg-gray-700 hover:bg-gray-600 text-white px-2.5 py-1 rounded text-xs border border-gray-500 transition">改用未稅正算</button>
+                                        </div>
+                                    </div>
+                                `
+                            });
+                        }
+                    }
+                } else {
+                    // 【模式二：未稅正算】
+                    let sumEx = 0;
+                    activeRows.forEach(r => {
+                        const origIdx = r.originalIdx;
+                        const rawLineEx = r.qty * r.exPrice;
+                        let unitEx;
+                        if (isExactTwoDecimals(r.exPrice) && Math.abs(Math.round(rawLineEx) - rawLineEx) < 1e-9) {
+                            unitEx = Number(r.exPrice.toFixed(2));
+                        } else {
+                            unitEx = Math.round(r.exPrice);
+                        }
+                        const amount = Math.round(r.qty * unitEx);
+                        sumEx += amount;
+
+                        renderData[origIdx].displayExPrice = unitEx;
+                        renderData[origIdx].displayAmount = amount;
+                    });
+
+                    targetTotalEx = sumEx;
+                    taxAmount = isTaxable ? Math.round(targetTotalEx * 0.05) : 0;
+                    grandTotal = targetTotalEx + taxAmount;
                 }
             }
+
+            renderAlerts(alerts);
 
             let tbodyHtml = '';
             renderData.forEach((row, idx) => {
                 const displayQty = row.qty > 0 ? row.qty : '';
-                const displayEx = row.displayExPrice !== '' ? row.displayExPrice.toLocaleString(undefined, { maximumFractionDigits: 2 }) : '';
+                const displayEx = row.displayExPrice !== '' ? row.displayExPrice.toLocaleString(undefined, { maximumFractionDigits: 4 }) : '';
                 const displayAmt = row.displayAmount !== '' ? row.displayAmount.toLocaleString() : '';
+                const itemNameDisplay = escapeHtml(row.name || (idx === 0 ? '此欄位填品項' : ''));
+                const unitDisplay = displayQty && row.unit ? ' ' + escapeHtml(row.unit) : '';
 
                 tbodyHtml += `
                     <tr class="border-b border-black">
-                        <td class="border border-black p-1 text-left pl-2 truncate max-w-[120px]">${row.name || (idx === 0 ? '此欄位填品項' : '')}</td>
-                        <td class="border border-black p-1">${displayQty}${displayQty && row.unit ? ' ' + row.unit : ''}</td>
+                        <td class="border border-black p-1 text-left pl-2 truncate max-w-[120px]">${itemNameDisplay}</td>
+                        <td class="border border-black p-1">${displayQty}${unitDisplay}</td>
                         <td class="border border-black p-1 text-right pr-2">${displayEx}</td>
                         <td class="border border-black p-1 text-right pr-2">${displayAmt}</td>
                         <td class="border border-black p-1"></td>
@@ -647,9 +872,6 @@
                 `;
             });
             document.getElementById('previewTableRows').innerHTML = tbodyHtml;
-
-            const taxAmount = isTaxable ? totalInc - targetTotalEx : 0;
-            const grandTotal = totalInc; 
 
             document.getElementById('previewSubTotal').innerText = targetTotalEx.toLocaleString();
             document.getElementById('previewTaxAmount').innerText = taxAmount.toLocaleString();
@@ -675,22 +897,114 @@
             } else {
                 document.getElementById('checkTaxFree').className = "border border-black px-1 font-bold";
             }
+
+            updateRowTabStyles();
         }
 
-        function shareInvoice() {
-            if (navigator.share) {
-                navigator.share({
-                    title: '賀眾商號發票',
-                    text: '請查看開立的發票細節。'
-                }).catch(console.error);
-            } else {
-                // 使用頁面提示替代 alert
-                const toast = document.createElement('div');
-                toast.className = 'fixed bottom-20 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white px-4 py-2 rounded-lg shadow-lg text-sm z-50 border border-gray-700';
-                toast.innerText = '發票資料已準備就緒，可進行截圖分享！';
-                document.body.appendChild(toast);
-                setTimeout(() => toast.remove(), 2500);
+        function renderAlerts(alerts) {
+            const box = document.getElementById('taxAlertBox');
+            if (alerts.length === 0) {
+                box.classList.add('hidden');
+                box.innerHTML = '';
+                return;
             }
+            box.classList.remove('hidden');
+            box.innerHTML = alerts.map(a => {
+                let style = 'bg-amber-900/30 border-amber-500/40 text-amber-200';
+                if (a.type === 'danger') {
+                    style = 'bg-red-900/40 border-red-500/40 text-red-200';
+                } else if (a.type === 'success') {
+                    style = 'bg-emerald-900/30 border-emerald-500/40 text-emerald-200';
+                }
+                return `<div class="${style} border rounded-lg p-3 text-xs leading-relaxed">${a.html}</div>`;
+            }).join('');
+        }
+
+        // 切換單價小數點四捨五入顯示（開/關）
+        function toggleAbsorberDecimal() {
+            absorberDecimalActive = !absorberDecimalActive;
+            updateInvoicePreview();
+        }
+
+        // 一鍵自動拆行配平（把除不盡的行拆成兩行整數單價）
+        function autoSplitAbsorberRow() {
+            if (!lastAbsorberInfo) return;
+            const { origIdx, qty, remainingEx } = lastAbsorberInfo;
+            const emptyIdx = rowsData.findIndex(r => !(r.qty > 0 && (r.incPrice > 0 || r.exPrice > 0)));
+            if (emptyIdx === -1 || !Number.isInteger(qty) || qty <= 1 || remainingEx < qty) return;
+
+            const srcRow = rowsData[origIdx];
+            const rowTotalInc = srcRow.qty * srcRow.incPrice;
+            const baseEx = Math.floor(remainingEx / qty);
+            const mod = remainingEx % qty;
+            if (mod === 0) return;
+
+            const qtyLow = qty - mod;
+            const qtyHigh = mod;
+            const ratio = rowTotalInc / remainingEx;
+
+            rowsData[origIdx] = {
+                qty: qtyLow,
+                exPrice: baseEx,
+                incPrice: ratio * baseEx,
+                unit: srcRow.unit,
+                name: srcRow.name,
+                priceMode: 'ex'
+            };
+
+            rowsData[emptyIdx] = {
+                qty: qtyHigh,
+                exPrice: baseEx + 1,
+                incPrice: ratio * (baseEx + 1),
+                unit: srcRow.unit,
+                name: srcRow.name,
+                priceMode: 'ex'
+            };
+
+            absorberDecimalActive = false;
+            updateFormFromCurrentRow();
+            updateInvoicePreview();
+        }
+
+        // 一鍵轉為「1 式」
+        function convertAbsorberToLumpSum() {
+            if (!lastAbsorberInfo) return;
+            const { origIdx, remainingEx } = lastAbsorberInfo;
+            const r = rowsData[origIdx];
+            const rowTotalInc = r.qty * r.incPrice;
+
+            if (!r.name.includes('(共')) {
+                r.name = `${r.name || '品項'} (共${r.qty}${r.unit || '個'})`;
+            }
+            r.qty = 1;
+            r.unit = '式';
+            r.incPrice = rowTotalInc;
+            r.exPrice = remainingEx;
+
+            absorberDecimalActive = false;
+            updateFormFromCurrentRow();
+            updateInvoicePreview();
+        }
+
+        // 調整含稅總額以消除 1 元稅差
+        function adjustGrandTotalTo(newTotalInc) {
+            if (!lastAbsorberInfo) return;
+            const { origIdx, totalInc } = lastAbsorberInfo;
+            const r = rowsData[origIdx];
+            const delta = newTotalInc - totalInc;
+            const rateType = document.getElementById('taxRateSelect').value;
+
+            r.incPrice = Math.max(0, r.incPrice + (delta / r.qty));
+            r.exPrice = rateType === '0.05' ? (r.incPrice / 1.05) : r.incPrice;
+            r.priceMode = 'inc';
+
+            updateFormFromCurrentRow();
+            updateInvoicePreview();
+        }
+
+        function switchToExMode() {
+            document.getElementById('calcModeSelect').value = 'ex';
+            onCalcModeChange();
         }
 
         // ==========================================
@@ -755,10 +1069,5 @@
             }
         }
     </script>
-<script>
-if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
-}
-</script>
 </body>
 </html>
