@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>賀眾商號發票系統 V7.1</title>
+    <title>賀眾商號發票系統 V7.2</title>
     
     <!-- 蘋果 iOS 專屬 PWA 優化標籤 -->
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -19,20 +19,17 @@
             font-family: 'Noto Sans TC', sans-serif;
             background-color: #2D3748;
             color: #E2E8F0;
-            /* 避免 iOS 點擊閃爍 */
             -webkit-tap-highlight-color: transparent; 
         }
         .invoice-paper {
             background-color: #ffffff;
             color: #1a202c;
         }
-        /* 隱藏數字輸入框的上下箭頭 */
         input[type=number]::-webkit-inner-spin-button, 
         input[type=number]::-webkit-outer-spin-button { 
             -webkit-appearance: none; 
             margin: 0; 
         }
-        /* 載入動畫 */
         .loader {
             border: 2px solid #4a5568; 
             border-top: 2px solid #f6e05e; 
@@ -46,17 +43,18 @@
             0% { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
         }
-        /* 下拉選單樣式 */
         #companyDropdown {
             max-height: 200px;
             overflow-y: auto;
             z-index: 50;
         }
-        #companyDropdown::-webkit-scrollbar {
+        #companyDropdown::-webkit-scrollbar,
+        .custom-scroll::-webkit-scrollbar {
             width: 6px;
         }
-        #companyDropdown::-webkit-scrollbar-thumb {
-            background: #cbd5e1; 
+        #companyDropdown::-webkit-scrollbar-thumb,
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #64748b; 
             border-radius: 4px;
         }
     </style>
@@ -64,11 +62,17 @@
 <body class="min-h-screen flex flex-col pt-safe relative" onclick="closeDropdown()">
 
     <!-- 頂部導覽列 -->
-    <header class="bg-gray-900 border-b border-gray-800 px-4 py-3 flex justify-between items-center z-10 sticky top-0">
+    <header class="bg-gray-900 border-b border-gray-800 px-4 py-3 flex justify-between items-center z-20 sticky top-0">
         <div class="flex items-center space-x-2">
             <span class="text-lg font-black tracking-widest text-white truncate max-w-[150px]">賀眾商號</span>
-            <span class="text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 px-1.5 py-0.5 rounded">V7.1</span>
+            <span class="text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 px-1.5 py-0.5 rounded">V7.2</span>
         </div>
+
+        <!-- 隱藏報價表入口按鈕 -->
+        <button onclick="openPriceModal()" title="開啟零件與濾心報價表" class="flex items-center space-x-1.5 bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-amber-300 border border-gray-700 px-2.5 py-1.5 rounded-lg text-xs transition active:scale-95">
+            <i class="fa-solid fa-lock text-amber-400 text-[11px]"></i>
+            <span>報價表</span>
+        </button>
     </header>
 
     <!-- 主要操作區 -->
@@ -136,8 +140,10 @@
             <div class="col-span-3">
                 <label class="block text-xs text-gray-400 mb-1">產品/品項目錄</label>
                 <div class="relative">
-                    <input type="text" id="itemName" placeholder="請輸入品名..." oninput="onBasicInputChange()" class="w-full bg-gray-800 border border-gray-700 rounded-lg p-2 pr-8 text-white focus:outline-none focus:border-amber-500">
-                    <span class="absolute right-3 top-2.5 text-amber-400"><i class="fa-solid fa-star text-sm"></i></span>
+                    <input type="text" id="itemName" placeholder="請輸入品名或點右側星星選報價..." oninput="onBasicInputChange()" class="w-full bg-gray-800 border border-gray-700 rounded-lg p-2 pr-9 text-white focus:outline-none focus:border-amber-500">
+                    <button type="button" onclick="openPriceModal()" title="從報價表挑選品項" class="absolute right-2 top-1.5 w-7 h-7 flex items-center justify-center rounded-md text-amber-400 hover:bg-amber-500/20 transition active:scale-90">
+                        <i class="fa-solid fa-star text-sm"></i>
+                    </button>
                 </div>
             </div>
         </div>
@@ -161,7 +167,6 @@
                 
                 <!-- 名稱搜尋下拉選單 -->
                 <ul id="companyDropdown" class="hidden absolute top-full left-0 w-full bg-white border border-gray-300 rounded-lg mt-1 shadow-xl text-gray-800 text-sm">
-                    <!-- 選項將透過 JS 動態產生 -->
                 </ul>
             </div>
         </div>
@@ -184,7 +189,6 @@
 
         <!-- 實體發票預覽區 -->
         <div class="invoice-paper rounded-lg shadow-2xl p-3 text-xs border border-gray-300 overflow-x-auto select-none mt-2" id="invoicePreviewBox">
-            <!-- 發票縮放包裝器 -->
             <div id="invoiceInnerContent" class="min-w-[320px] transition-all duration-200 ease-in-out">
                 <!-- 發票頭 -->
                 <div class="flex justify-between items-center border-b-2 border-black pb-1 mb-1">
@@ -205,7 +209,7 @@
                         <div>統一編號：<span id="previewBuyerTaxId" class="font-mono font-bold tracking-wider"></span></div>
                     </div>
                     <div class="flex">
-                        <div>地　　址：</div>
+                        <div>地  址：</div>
                     </div>
                 </div>
 
@@ -221,7 +225,6 @@
                         </tr>
                     </thead>
                     <tbody id="previewTableRows">
-                        <!-- 動態填入 5 行 -->
                     </tbody>
                 </table>
 
@@ -258,7 +261,7 @@
                         <div class="font-bold text-amber-700 text-sm tracking-widest mt-0.5">賀眾商號發票章</div>
                     </div>
                 </div>
-            </div> <!-- 縮放包裝器結束 -->
+            </div>
         </div>
 
         <!-- 中文大寫底部提示 -->
@@ -267,6 +270,109 @@
         </div>
 
     </main>
+
+    <!-- ==================== 報價表密碼確認視窗 ==================== -->
+    <div id="priceAuthModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeAuthModalOnBg(event)">
+        <div class="bg-gray-900 border border-gray-700 w-full max-w-xs rounded-2xl shadow-2xl p-5 space-y-4" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <div class="w-8 h-8 rounded-full bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                        <i class="fa-solid fa-key text-sm"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold text-white">報價表權限驗證</h3>
+                        <p class="text-[11px] text-gray-400">請輸入管理密碼後查看</p>
+                    </div>
+                </div>
+                <button onclick="closeAuthModal()" class="text-gray-400 hover:text-white p-1 transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form onsubmit="verifyPricePassword(event)" class="space-y-3">
+                <div>
+                    <input type="password" id="pricePasswordInput" inputmode="numeric" autocomplete="off" placeholder="請輸入密碼..." class="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2.5 text-center text-white tracking-widest text-base focus:outline-none focus:border-amber-500">
+                    <p id="priceAuthError" class="hidden text-xs text-red-400 text-center mt-1.5">
+                        <i class="fa-solid fa-circle-exclamation mr-1"></i>密碼錯誤，請重新輸入
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button type="button" onclick="closeAuthModal()" class="py-2 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-300 text-sm font-medium transition">
+                        取消
+                    </button>
+                    <button type="submit" class="py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-gray-900 text-sm font-bold transition active:scale-95">
+                        確認解鎖
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== 隱藏零件與濾心報價視窗 ==================== -->
+    <div id="priceModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closePriceModalOnBg(event)">
+        <div class="bg-gray-900 border border-gray-700 w-full max-w-2xl h-[88vh] sm:h-[82vh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden" onclick="event.stopPropagation()">
+            
+            <!-- 視窗標題列 -->
+            <div class="px-4 py-3 bg-gray-950 border-b border-gray-800 flex items-center justify-between shrink-0">
+                <div class="flex items-center space-x-2">
+                    <i class="fa-solid fa-wrench text-amber-400"></i>
+                    <h2 class="text-base font-bold text-white tracking-wide">零件與濾心報價表</h2>
+                    <span id="sheetSyncBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-gray-800 text-gray-400 border border-gray-700">載入中...</span>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <button onclick="lockPriceCatalog()" title="重新上鎖報價表" class="w-8 h-8 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-amber-300 flex items-center justify-center transition active:scale-95">
+                        <i class="fa-solid fa-lock text-xs"></i>
+                    </button>
+                    <button onclick="syncGoogleSheetData(true)" title="從 Google 試算表重新同步" class="w-8 h-8 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-amber-300 flex items-center justify-center transition active:scale-95">
+                        <i id="syncIcon" class="fa-solid fa-arrows-rotate text-xs"></i>
+                    </button>
+                    <a href="https://docs.google.com/spreadsheets/d/1PcuWhO5oHVqbqkYFw2Bmfc_mgP8qow92-4_iHYSiwPE/edit?usp=sharing" target="_blank" rel="noopener noreferrer" title="開啟原始 Google 試算表編輯" class="w-8 h-8 rounded-lg bg-gray-800 hover:bg-gray-700 text-emerald-400 flex items-center justify-center transition active:scale-95">
+                        <i class="fa-solid fa-table text-xs"></i>
+                    </a>
+                    <button onclick="closePriceModal()" class="w-8 h-8 rounded-lg bg-gray-800 hover:bg-red-900/60 text-gray-300 hover:text-white flex items-center justify-center transition active:scale-95">
+                        <i class="fa-solid fa-xmark text-sm"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 兩大類分頁與搜尋列 -->
+            <div class="p-3 bg-gray-900 border-b border-gray-800 space-y-2.5 shrink-0">
+                <!-- 兩大類切換按鈕 -->
+                <div class="grid grid-cols-2 gap-2 bg-gray-950 p-1 rounded-xl border border-gray-800">
+                    <button id="tabPartsBtn" onclick="switchPriceCategory('parts')" class="py-2 rounded-lg text-sm font-bold transition flex items-center justify-center space-x-1.5 bg-amber-500 text-gray-900">
+                        <i class="fa-solid fa-gears"></i>
+                        <span>維修零件</span>
+                        <span id="countPartsBadge" class="text-[11px] px-1.5 py-0.2 rounded-full bg-black/20">0</span>
+                    </button>
+                    <button id="tabFiltersBtn" onclick="switchPriceCategory('filters')" class="py-2 rounded-lg text-sm font-bold transition flex items-center justify-center space-x-1.5 text-gray-400 hover:text-white">
+                        <i class="fa-solid fa-filter"></i>
+                        <span>濾心耗材</span>
+                        <span id="countFiltersBadge" class="text-[11px] px-1.5 py-0.2 rounded-full bg-gray-800">0</span>
+                    </button>
+                </div>
+
+                <!-- 搜尋框 -->
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-gray-400 text-xs"></i>
+                    <input type="text" id="priceSearchInput" placeholder="搜尋品項、型號 (如 UF-591)、機型 (UR-5902) 或備註..." oninput="renderPriceList()" class="w-full bg-gray-800 border border-gray-700 rounded-lg pl-8 pr-8 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500">
+                    <button id="clearSearchBtn" onclick="clearPriceSearch()" class="hidden absolute right-2.5 top-2 text-gray-400 hover:text-white text-xs">
+                        <i class="fa-solid fa-circle-xmark"></i>
+                    </button>
+                </div>
+
+                <!-- 提示目前目標發票行 -->
+                <div class="flex items-center justify-between text-[11px] text-gray-400 px-1">
+                    <span>點選右側「帶入」可直接填入發票 <b class="text-amber-400">第 <span id="modalTargetRowNum">1</span> 行</b></span>
+                    <span id="lastSyncTimeText" class="text-gray-500"></span>
+                </div>
+            </div>
+
+            <!-- 報價列表內容區 -->
+            <div id="priceListContainer" class="flex-1 overflow-y-auto custom-scroll p-3 space-y-2 bg-gray-950/60">
+            </div>
+        </div>
+    </div>
 
     <!-- ==================== 浮動縮放控制列 (預設隱藏) ==================== -->
     <div id="zoomControls" class="hidden fixed bottom-8 left-1/2 transform -translate-x-1/2 bg-gray-800/95 backdrop-blur-md rounded-full px-2 py-2 shadow-2xl z-[70] items-center space-x-4 border border-gray-600">
@@ -284,9 +390,496 @@
         let currentActiveRow = 0;
         let rowsData = createDefaultRows();
         let buyerInfo = { name: '', taxId: '' };
-        let lastAbsorberInfo = null; // 暫存尾差吸收行資訊供拆行或轉1式使用
-        let absorberDecimalActive = false; // 是否啟用單價小數點四捨五入顯示
+        let lastAbsorberInfo = null;
+        let absorberDecimalActive = false;
 
+        // ==========================================
+        // 報價表密碼保護設定
+        // ==========================================
+        const PRICE_ACCESS_CODE = '8311000';
+        const PRICE_AUTH_SESSION_KEY = 'hezong_price_unlocked_v1';
+
+        function isPriceUnlocked() {
+            try {
+                return sessionStorage.getItem(PRICE_AUTH_SESSION_KEY) === '1';
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function setPriceUnlocked(unlocked) {
+            try {
+                if (unlocked) {
+                    sessionStorage.setItem(PRICE_AUTH_SESSION_KEY, '1');
+                } else {
+                    sessionStorage.removeItem(PRICE_AUTH_SESSION_KEY);
+                }
+            } catch (e) {}
+        }
+
+        function openAuthModal() {
+            const modal = document.getElementById('priceAuthModal');
+            const input = document.getElementById('pricePasswordInput');
+            const err = document.getElementById('priceAuthError');
+            input.value = '';
+            err.classList.add('hidden');
+            modal.classList.remove('hidden');
+            setTimeout(() => input.focus(), 50);
+        }
+
+        function closeAuthModal() {
+            document.getElementById('priceAuthModal').classList.add('hidden');
+            document.getElementById('pricePasswordInput').value = '';
+            document.getElementById('priceAuthError').classList.add('hidden');
+        }
+
+        function closeAuthModalOnBg(event) {
+            if (event.target.id === 'priceAuthModal') {
+                closeAuthModal();
+            }
+        }
+
+        function verifyPricePassword(event) {
+            event.preventDefault();
+            const inputVal = document.getElementById('pricePasswordInput').value.trim();
+            const err = document.getElementById('priceAuthError');
+
+            if (inputVal === PRICE_ACCESS_CODE) {
+                setPriceUnlocked(true);
+                closeAuthModal();
+                showPriceModalContent();
+            } else {
+                err.classList.remove('hidden');
+                const input = document.getElementById('pricePasswordInput');
+                input.select();
+            }
+        }
+
+        function lockPriceCatalog() {
+            setPriceUnlocked(false);
+            closePriceModal();
+        }
+
+        // ==========================================
+        // Google 試算表報價系統設定與預設資料
+        // ==========================================
+        const GOOGLE_SHEET_ID = '1PcuWhO5oHVqbqkYFw2Bmfc_mgP8qow92-4_iHYSiwPE';
+        const PRICE_CACHE_KEY = 'hezong_price_catalog_v1';
+        let activePriceCategory = 'parts'; // 'parts' | 'filters'
+
+        const DEFAULT_CATALOG = {
+            parts: [
+                { name: '飲水機水位器(3顆)', price: 1200, note: '' },
+                { name: '開水機水位器(7顆)', price: 2000, note: '' },
+                { name: '程控機主機板', price: 4600, note: '' },
+                { name: '非程控機主機板', price: 3600, note: '' },
+                { name: '電磁閥', price: 1600, note: '' },
+                { name: '開水機電磁閥', price: 3000, note: '' },
+                { name: '感知器', price: 800, note: '' },
+                { name: '熱敏斷路器', price: 800, note: '' },
+                { name: '加壓馬達', price: 2300, note: '' },
+                { name: '大流量加壓馬達', price: 3000, note: '' },
+                { name: '變壓器', price: 1400, note: '' },
+                { name: '飲水機U型電熱管2支', price: 4000, note: '' },
+                { name: '電熱管長', price: 2700, note: '' },
+                { name: '電熱管短', price: 2200, note: '' },
+                { name: '開水機電熱管4K', price: 3500, note: '' },
+                { name: '開水機電熱管6K', price: 4500, note: '' },
+                { name: '顯示機板', price: 2700, note: '' },
+                { name: '9615系列彩色顯示機板', price: 3500, note: '' },
+                { name: '按鍵機板', price: 1300, note: '' },
+                { name: '濾桶', price: 1200, note: '' },
+                { name: '漏電斷路器', price: 1500, note: '' },
+                { name: '風扇馬達', price: 1900, note: '' },
+                { name: '限流閥', price: 800, note: '' },
+                { name: '啟動器組', price: 1200, note: '' },
+                { name: '殺菌電熱管', price: 2000, note: '' },
+                { name: '壓縮機', price: 5000, note: '' },
+                { name: '冷媒', price: 3000, note: '' },
+                { name: '3.2加侖壓力桶', price: 1800, note: '' },
+                { name: '純水機鵝頸鉤管', price: 1600, note: '' },
+                { name: '高壓.低壓開關', price: 1000, note: '' },
+                { name: '632用止水開關座', price: 900, note: '' },
+                { name: '632用按鍵(非機板)', price: 1000, note: '' },
+                { name: '開水機水龍頭(20加侖以上)', price: 2000, note: '' },
+                { name: '1302水龍頭按把', price: 600, note: '' },
+                { name: '落地型飲水機清洗', price: 3800, note: '' },
+                { name: '桌上型飲水機清洗', price: 2800, note: '' },
+                { name: '檢修費', price: 500, note: '' },
+                { name: '檢修費(光復(含)以南)', price: 700, note: '起' },
+                { name: '南區光復(含)以南維修加價', price: 500, note: '主機板除外' },
+                { name: '光復(含)以南單支加收', price: 100, note: '單次300為上限' },
+                { name: '安裝費', price: 2000, note: '起' },
+                { name: '其餘另外詢問', price: 0, note: '' }
+            ],
+            filters: [
+                { model: 'UF-11', price: 900, note: '', machine: '' },
+                { model: 'UF-10P5C', price: 900, note: '', machine: '' },
+                { model: 'UF-65ST', price: 600, note: '', machine: '' },
+                { model: 'UF-21', price: 600, note: '', machine: '' },
+                { model: 'UF-505', price: 550, note: '', machine: '' },
+                { model: 'UF-515', price: 550, note: '', machine: '' },
+                { model: 'UF-22', price: 2200, note: '', machine: '' },
+                { model: 'UF-504', price: 2100, note: '', machine: '' },
+                { model: 'UF-54-1', price: 2800, note: '', machine: '' },
+                { model: 'UF-500-1', price: 4650, note: '', machine: '' },
+                { model: 'UF-591', price: 700, note: '組合優惠2100(UF-591/592/593)', machine: '' },
+                { model: 'UF-592', price: 800, note: '組合優惠2100(UF-591/592/593)', machine: '' },
+                { model: 'UF-593', price: 700, note: '組合優惠2100(UF-591/592/593)', machine: '' },
+                { model: 'UF-571', price: 1200, note: 'DIY價 更換工資加收100', machine: '' },
+                { model: 'UF-572', price: 1200, note: 'DIY價 更換工資加收100', machine: '' },
+                { model: 'UF-573', price: 4200, note: 'DIY價 更換工資加收100', machine: 'UR-5902JW' },
+                { model: 'UF-578', price: 4500, note: 'DIY價 更換工資加收100', machine: 'UR-5912JW' },
+                { model: 'UF-537', price: 1500, note: 'DIY價 更換工資加收100', machine: 'UR-3902AW' },
+                { model: 'UF-538', price: 4500, note: 'DIY價 更換工資加收100', machine: 'UR-3902AW' },
+                { model: 'UF-539', price: 1000, note: 'DIY價 更換工資加收100', machine: 'UR-3902AW' },
+                { model: 'UF-557', price: 3650, note: '', machine: '' },
+                { model: 'US-8', price: 1350, note: '', machine: 'UR-8203AG' },
+                { model: 'UF-65P5', price: 400, note: '', machine: '' },
+                { model: 'UF-65GAC', price: 650, note: '', machine: '' },
+                { model: 'UF-65CTO', price: 650, note: '', machine: '' },
+                { model: 'UF-61', price: 400, note: '', machine: '' },
+                { model: 'UF-62', price: 650, note: '', machine: '' },
+                { model: 'UF-64', price: 650, note: '', machine: '' },
+                { model: 'UF-18', price: 400, note: '', machine: '' },
+                { model: 'UF-19', price: 650, note: '', machine: '' },
+                { model: 'UF-29', price: 650, note: '', machine: '' },
+                { model: 'UF-575', price: 2000, note: 'DIY價 更換工資加收100', machine: '' },
+                { model: 'UF-576', price: 300, note: 'DIY價 更換工資加收100', machine: '' },
+                { model: 'UF-594', price: 750, note: 'DIY價 更換工資加收100', machine: '' },
+                { model: 'UF-554', price: 600, note: 'DIY價 更換工資加收100', machine: '' },
+                { model: 'UF-556', price: 2000, note: 'DIY價 更換工資加收100', machine: '' },
+                { model: 'UF-557', price: 2200, note: 'DIY價 更換工資加收100', machine: '' },
+                { model: 'UF-28', price: 1500, note: 'DIY價 更換工資加收100', machine: '' },
+                { model: 'UF-535', price: 2500, note: 'DIY價 更換工資加收100', machine: 'UR-5962' },
+                { model: 'UF-536', price: 5400, note: 'DIY價 更換工資加收100', machine: 'UR-5962' },
+                { model: '光復(含)以南單支加收', price: 100, note: '單次300元為上限', machine: '' }
+            ],
+            updatedAt: '內建基準版'
+        };
+
+        let priceCatalog = loadCachedCatalog();
+
+        function loadCachedCatalog() {
+            try {
+                const raw = localStorage.getItem(PRICE_CACHE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && Array.isArray(parsed.parts) && Array.isArray(parsed.filters)) {
+                        return parsed;
+                    }
+                }
+            } catch (e) {}
+            return JSON.parse(JSON.stringify(DEFAULT_CATALOG));
+        }
+
+        function saveCachedCatalog(data) {
+            try {
+                localStorage.setItem(PRICE_CACHE_KEY, JSON.stringify(data));
+            } catch (e) {}
+        }
+
+        function syncGoogleSheetData(isManual = false) {
+            const badge = document.getElementById('sheetSyncBadge');
+            const icon = document.getElementById('syncIcon');
+            if (badge) {
+                badge.innerText = '同步試算表中...';
+                badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40';
+            }
+            if (icon) icon.classList.add('fa-spin');
+
+            const callbackName = 'gvizCallback_' + Date.now();
+            const script = document.createElement('script');
+            let settled = false;
+
+            const cleanup = () => {
+                if (script.parentNode) script.parentNode.removeChild(script);
+                delete window[callbackName];
+                if (icon) icon.classList.remove('fa-spin');
+            };
+
+            const timeoutId = setTimeout(() => {
+                if (settled) return;
+                settled = true;
+                cleanup();
+                if (badge) {
+                    badge.innerText = '離線快取';
+                    badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-gray-800 text-gray-400 border border-gray-700';
+                }
+            }, 6000);
+
+            window[callbackName] = function(response) {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timeoutId);
+                cleanup();
+
+                try {
+                    if (response && response.table && Array.isArray(response.table.rows)) {
+                        const newParts = [];
+                        const newFilters = [];
+
+                        response.table.rows.forEach((row) => {
+                            const cells = row.c || [];
+                            const getVal = (i) => (cells[i] && cells[i].v !== null && cells[i].v !== undefined) ? String(cells[i].v).trim() : '';
+                            const getNum = (i) => {
+                                if (!cells[i] || cells[i].v === null || cells[i].v === undefined) return 0;
+                                const n = parseFloat(String(cells[i].v).replace(/,/g, ''));
+                                return isNaN(n) ? 0 : n;
+                            };
+
+                            const leftCat = getVal(0);
+                            const partName = getVal(1);
+                            const partPrice = getNum(2);
+                            const partNote = getVal(3);
+                            if (partName && leftCat !== '類別' && partName !== '品項') {
+                                newParts.push({ name: partName, price: partPrice, note: partNote });
+                            }
+
+                            const rightCat = getVal(5);
+                            const filterModel = getVal(6);
+                            const filterPrice = getNum(7);
+                            const filterNote = getVal(8);
+                            const filterMachine = getVal(9);
+                            if (filterModel && rightCat !== '類別' && filterModel !== '型號') {
+                                newFilters.push({
+                                    model: filterModel,
+                                    price: filterPrice,
+                                    note: filterNote,
+                                    machine: filterMachine
+                                });
+                            }
+                        });
+
+                        if (newParts.length > 0 || newFilters.length > 0) {
+                            const nowStr = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+                            priceCatalog = {
+                                parts: newParts.length > 0 ? newParts : priceCatalog.parts,
+                                filters: newFilters.length > 0 ? newFilters : priceCatalog.filters,
+                                updatedAt: `已同步 (${nowStr})`
+                            };
+                            saveCachedCatalog(priceCatalog);
+                        }
+                    }
+
+                    if (badge) {
+                        badge.innerText = '雲端已同步';
+                        badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+                    }
+                    renderPriceList();
+                } catch (err) {
+                    console.error('解析試算表失敗', err);
+                    if (badge) {
+                        badge.innerText = '使用快取資料';
+                        badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-gray-800 text-gray-400 border border-gray-700';
+                    }
+                }
+            };
+
+            script.onerror = function() {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timeoutId);
+                cleanup();
+                if (badge) {
+                    badge.innerText = '離線快取';
+                    badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-gray-800 text-gray-400 border border-gray-700';
+                }
+            };
+
+            script.src = `https://docs.google.com/spreadsheets/d/${GOOGLE_SHEET_ID}/gviz/tq?tqx=out:json;responseHandler:${callbackName}`;
+            document.body.appendChild(script);
+        }
+
+        function showPriceModalContent() {
+            document.getElementById('priceModal').classList.remove('hidden');
+            document.getElementById('modalTargetRowNum').innerText = currentActiveRow + 1;
+            renderPriceList();
+            syncGoogleSheetData(false);
+        }
+
+        function openPriceModal() {
+            if (isPriceUnlocked()) {
+                showPriceModalContent();
+            } else {
+                openAuthModal();
+            }
+        }
+
+        function closePriceModal() {
+            document.getElementById('priceModal').classList.add('hidden');
+        }
+
+        function closePriceModalOnBg(event) {
+            if (event.target.id === 'priceModal') {
+                closePriceModal();
+            }
+        }
+
+        function switchPriceCategory(cat) {
+            activePriceCategory = cat;
+            const partsBtn = document.getElementById('tabPartsBtn');
+            const filtersBtn = document.getElementById('tabFiltersBtn');
+
+            if (cat === 'parts') {
+                partsBtn.className = 'py-2 rounded-lg text-sm font-bold transition flex items-center justify-center space-x-1.5 bg-amber-500 text-gray-900';
+                filtersBtn.className = 'py-2 rounded-lg text-sm font-bold transition flex items-center justify-center space-x-1.5 text-gray-400 hover:text-white';
+            } else {
+                filtersBtn.className = 'py-2 rounded-lg text-sm font-bold transition flex items-center justify-center space-x-1.5 bg-amber-500 text-gray-900';
+                partsBtn.className = 'py-2 rounded-lg text-sm font-bold transition flex items-center justify-center space-x-1.5 text-gray-400 hover:text-white';
+            }
+            renderPriceList();
+        }
+
+        function clearPriceSearch() {
+            document.getElementById('priceSearchInput').value = '';
+            renderPriceList();
+        }
+
+        function renderPriceList() {
+            const container = document.getElementById('priceListContainer');
+            const query = (document.getElementById('priceSearchInput').value || '').trim().toLowerCase();
+            document.getElementById('clearSearchBtn').classList.toggle('hidden', query.length === 0);
+
+            document.getElementById('countPartsBadge').innerText = priceCatalog.parts.length;
+            document.getElementById('countFiltersBadge').innerText = priceCatalog.filters.length;
+            document.getElementById('lastSyncTimeText').innerText = priceCatalog.updatedAt || '';
+
+            if (activePriceCategory === 'parts') {
+                const list = priceCatalog.parts.filter(item =>
+                    !query ||
+                    item.name.toLowerCase().includes(query) ||
+                    (item.note && item.note.toLowerCase().includes(query))
+                );
+
+                if (list.length === 0) {
+                    container.innerHTML = `<div class="text-center text-gray-500 py-12 text-sm">找不到符合「${escapeHtml(query)}」的維修零件</div>`;
+                    return;
+                }
+
+                container.innerHTML = list.map((item, idx) => {
+                    const hasPrice = item.price > 0;
+                    const priceText = hasPrice ? `$${item.price.toLocaleString()}` : '另詢';
+                    const noteBadge = item.note
+                        ? `<span class="inline-block text-[11px] bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded mt-1">${escapeHtml(item.note)}</span>`
+                        : '';
+                    const safeName = escapeHtml(item.name);
+
+                    return `
+                        <div class="bg-gray-800/90 hover:bg-gray-800 border border-gray-700/80 rounded-xl p-3 flex items-center justify-between gap-3 transition">
+                            <div class="min-w-0 flex-1">
+                                <div class="text-sm font-bold text-white leading-snug break-words">${safeName}</div>
+                                ${noteBadge}
+                            </div>
+                            <div class="flex items-center space-x-2.5 shrink-0">
+                                <div class="text-right">
+                                    <div class="text-base font-bold font-mono ${hasPrice ? 'text-emerald-400' : 'text-gray-400'}">${priceText}</div>
+                                    ${item.note === '起' ? '<div class="text-[10px] text-gray-400">起跳價</div>' : ''}
+                                </div>
+                                <button onclick="applyCatalogItem(${idx}, 'parts')" class="bg-amber-500 hover:bg-amber-400 text-gray-900 font-bold text-xs px-3 py-2 rounded-lg shadow transition active:scale-95 whitespace-nowrap">
+                                    帶入
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                const list = priceCatalog.filters.filter(item =>
+                    !query ||
+                    item.model.toLowerCase().includes(query) ||
+                    (item.machine && item.machine.toLowerCase().includes(query)) ||
+                    (item.note && item.note.toLowerCase().includes(query))
+                );
+
+                if (list.length === 0) {
+                    container.innerHTML = `<div class="text-center text-gray-500 py-12 text-sm">找不到符合「${escapeHtml(query)}」的濾心型號</div>`;
+                    return;
+                }
+
+                container.innerHTML = list.map((item, idx) => {
+                    const isDiy = item.note && item.note.includes('DIY');
+                    const isCombo = item.note && item.note.includes('組合優惠');
+
+                    let badges = '';
+                    if (item.machine) {
+                        badges += `<span class="inline-block text-[11px] bg-sky-500/20 text-sky-300 border border-sky-500/30 px-2 py-0.5 rounded font-mono mr-1.5 mt-1"><i class="fa-solid fa-faucet-drip mr-1"></i>${escapeHtml(item.machine)}</span>`;
+                    }
+                    if (item.note) {
+                        const noteStyle = isCombo
+                            ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+                            : (isDiy ? 'bg-amber-500/15 text-amber-300 border-amber-500/30' : 'bg-gray-700 text-gray-300 border-gray-600');
+                        badges += `<span class="inline-block text-[11px] ${noteStyle} border px-2 py-0.5 rounded mt-1">${escapeHtml(item.note)}</span>`;
+                    }
+
+                    return `
+                        <div class="bg-gray-800/90 hover:bg-gray-800 border border-gray-700/80 rounded-xl p-3 flex items-center justify-between gap-3 transition">
+                            <div class="min-w-0 flex-1">
+                                <div class="text-sm font-bold text-white tracking-wide">${escapeHtml(item.model)}</div>
+                                <div class="flex flex-wrap items-center">${badges}</div>
+                            </div>
+                            <div class="flex items-center space-x-2.5 shrink-0">
+                                <div class="text-right">
+                                    <div class="text-base font-bold font-mono text-emerald-400">$${item.price.toLocaleString()}</div>
+                                    ${isDiy ? '<div class="text-[10px] text-amber-400">DIY價</div>' : ''}
+                                </div>
+                                <button onclick="applyCatalogItem(${idx}, 'filters')" class="bg-amber-500 hover:bg-amber-400 text-gray-900 font-bold text-xs px-3 py-2 rounded-lg shadow transition active:scale-95 whitespace-nowrap">
+                                    帶入
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        function applyCatalogItem(filteredIdx, cat) {
+            const query = (document.getElementById('priceSearchInput').value || '').trim().toLowerCase();
+            let item = null;
+            let itemName = '';
+            let unit = '式';
+
+            if (cat === 'parts') {
+                const list = priceCatalog.parts.filter(x =>
+                    !query || x.name.toLowerCase().includes(query) || (x.note && x.note.toLowerCase().includes(query))
+                );
+                item = list[filteredIdx];
+                if (!item) return;
+                itemName = item.name;
+                unit = item.name.includes('費') || item.name.includes('清洗') || item.name.includes('加收') ? '式' : '個';
+            } else {
+                const list = priceCatalog.filters.filter(x =>
+                    !query || x.model.toLowerCase().includes(query) || (x.machine && x.machine.toLowerCase().includes(query)) || (x.note && x.note.toLowerCase().includes(query))
+                );
+                item = list[filteredIdx];
+                if (!item) return;
+                itemName = item.machine ? `${item.model} (${item.machine})` : `${item.model} 濾心`;
+                unit = item.model.includes('加收') ? '式' : '支';
+            }
+
+            const targetRow = rowsData[currentActiveRow];
+            if (!targetRow.qty || targetRow.qty <= 0) {
+                targetRow.qty = 1;
+            }
+            targetRow.name = itemName;
+            targetRow.unit = unit;
+
+            const rateType = document.getElementById('taxRateSelect').value;
+            const isTaxable = rateType === '0.05';
+
+            if (item.price > 0) {
+                targetRow.incPrice = item.price;
+                targetRow.exPrice = isTaxable ? (item.price / 1.05) : item.price;
+                targetRow.priceMode = 'inc';
+            }
+
+            updateFormFromCurrentRow();
+            updateInvoicePreview();
+            closePriceModal();
+        }
+
+        // ==========================================
+        // 原有發票核心計算與查詢邏輯
+        // ==========================================
         function createDefaultRows() {
             return [
                 { qty: 1, incPrice: 0, exPrice: 0, unit: '式', name: '此欄位填品項', priceMode: 'inc' },
@@ -568,9 +1161,6 @@
             updateInvoicePreview();
         }
 
-        // ==========================================
-        // 中文大寫轉換（修正零位判斷）
-        // ==========================================
         function numberToChinese(num) {
             if (isNaN(num) || num <= 0) return "零元整";
             const digits = ["零", "壹", "貳", "參", "肆", "伍", "陸", "柒", "捌", "玖"];
@@ -628,9 +1218,6 @@
             return res + "元整";
         }
 
-        // ==========================================
-        // 尋找最接近的有效含稅金額（排除 10, 31, 52... 等 1元稅差跳空數字）
-        // ==========================================
         function findNearestValidIncTotals(targetEx, totalInc) {
             let lowEx = Math.max(0, targetEx - 1);
             let lowInc = lowEx + Math.round(lowEx * 0.05);
@@ -649,9 +1236,6 @@
             return { lowInc, highInc };
         }
 
-        // ==========================================
-        // 核心更新：智慧尾差吸收 + 稅差偵測 + 除不盡輔助
-        // ==========================================
         function updateInvoicePreview() {
             document.getElementById('previewBuyerName').innerText = buyerInfo.name || "（請輸入公司抬頭）";
             document.getElementById('previewBuyerTaxId').innerText = buyerInfo.taxId || "00000000";
@@ -680,13 +1264,11 @@
 
             if (activeRows.length > 0) {
                 if (calcMode === 'inc') {
-                    // 【模式一：含稅反推】
                     const totalInc = Math.round(activeRows.reduce((sum, row) => sum + (row.qty * row.incPrice), 0));
                     targetTotalEx = isTaxable ? Math.round(totalInc / 1.05) : totalInc;
                     taxAmount = isTaxable ? totalInc - targetTotalEx : 0;
                     grandTotal = totalInc;
 
-                    // 優先挑選「數量 === 1」的最後一筆當作尾差吸收項，找不到才選最後一筆
                     let absorberPos = activeRows.length - 1;
                     for (let i = activeRows.length - 1; i >= 0; i--) {
                         if (activeRows[i].qty === 1) {
@@ -715,13 +1297,11 @@
                         renderData[origIdx].displayAmount = amount;
                     }
 
-                    // 計算尾差吸收行
                     const absRow = activeRows[absorberPos];
                     const absOrigIdx = absRow.originalIdx;
                     const remainingEx = targetTotalEx - accumulatedEx;
                     const exactUnitEx = remainingEx / absRow.qty;
                     const exactInTwoDecimals = isExactTwoDecimals(exactUnitEx);
-                    // 自動選擇最少位數（優先 2 位，必要時升至 3~4 位）使 單價 × 數量 四捨五入等於金額
                     let bestDecimal = { decimals: 2, value: Number(exactUnitEx.toFixed(2)) };
                     if (!exactInTwoDecimals) {
                         for (const d of [2, 3, 4]) {
@@ -753,14 +1333,12 @@
                         totalInc
                     };
 
-                    // 檢查負數或異常尾差
                     if (remainingEx < 0) {
                         alerts.push({
                             type: 'danger',
                             html: `<div><i class="fa-solid fa-triangle-exclamation mr-1"></i> 第 ${absOrigIdx + 1} 行未稅金額為負數（${remainingEx.toLocaleString()} 元），建議檢查前幾項的未稅單價或改用「未稅正算」。</div>`
                         });
                     } else if (!exactInTwoDecimals) {
-                        // 單價除不盡（超過兩位小數）
                         const hasEmptyRow = rowsData.some(r => !(r.qty > 0 && (r.incPrice > 0 || r.exPrice > 0)));
                         const canSplit = Number.isInteger(absRow.qty) && absRow.qty > 1 && remainingEx >= absRow.qty && hasEmptyRow;
 
@@ -806,7 +1384,6 @@
                         }
                     }
 
-                    // 檢查 1 元稅差（依總銷售額 × 5% 驗算）
                     if (isTaxable) {
                         const expectedTax = Math.round(targetTotalEx * 0.05);
                         if (taxAmount !== expectedTax) {
@@ -827,7 +1404,6 @@
                         }
                     }
                 } else {
-                    // 【模式二：未稅正算】
                     let sumEx = 0;
                     activeRows.forEach(r => {
                         const origIdx = r.originalIdx;
@@ -920,13 +1496,11 @@
             }).join('');
         }
 
-        // 切換單價小數點四捨五入顯示（開/關）
         function toggleAbsorberDecimal() {
             absorberDecimalActive = !absorberDecimalActive;
             updateInvoicePreview();
         }
 
-        // 一鍵自動拆行配平（把除不盡的行拆成兩行整數單價）
         function autoSplitAbsorberRow() {
             if (!lastAbsorberInfo) return;
             const { origIdx, qty, remainingEx } = lastAbsorberInfo;
@@ -966,7 +1540,6 @@
             updateInvoicePreview();
         }
 
-        // 一鍵轉為「1 式」
         function convertAbsorberToLumpSum() {
             if (!lastAbsorberInfo) return;
             const { origIdx, remainingEx } = lastAbsorberInfo;
@@ -986,7 +1559,6 @@
             updateInvoicePreview();
         }
 
-        // 調整含稅總額以消除 1 元稅差
         function adjustGrandTotalTo(newTotalInc) {
             if (!lastAbsorberInfo) return;
             const { origIdx, totalInc } = lastAbsorberInfo;
